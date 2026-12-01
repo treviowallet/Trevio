@@ -31,7 +31,14 @@ yarn-error.*
 *.pem
 
 # local env files
-.env*.local
+.env
+.env.*
+!.env.example
+
+# local credentials and settings
+credentials.json
+*.keystore
+.claude/settings.local.json
 
 # typescript
 *.tsbuildinfo
