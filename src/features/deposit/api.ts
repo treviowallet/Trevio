@@ -28,7 +28,7 @@ export const QUOTE_TTL_SECONDS = 30;
  * quote (with its spread/fees) so the client can't tamper with the price.
  */
 const QUOTE_SOURCE = 'https://economia.awesomeapi.com.br/json/last';
-const MARKET_PAIR: Record<DepositAssetId, { path: string; key: string }> = {
+const MARKET_PAIR: Record<Exclude<DepositAssetId, 'BRL'>, { path: string; key: string }> = {
   USDT: { path: 'USD-BRL', key: 'USDBRL' },
   EURC: { path: 'EUR-BRL', key: 'EURBRL' },
 };
@@ -46,6 +46,17 @@ function toRate6(value: string | undefined): string {
 }
 
 export async function getQuote(asset: DepositAssetId): Promise<Quote> {
+  // Reais into the BRL account: 1 to 1, no market price involved.
+  if (asset === 'BRL') {
+    const now = Date.now();
+    return {
+      asset,
+      rate: '1.000000',
+      fee: '0.00',
+      marketTime: new Date(now).toISOString(),
+      expiresAt: new Date(now + QUOTE_TTL_SECONDS * 1000).toISOString(),
+    };
+  }
   const pair = MARKET_PAIR[asset];
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), QUOTE_TIMEOUT_MS);

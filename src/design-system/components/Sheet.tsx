@@ -144,7 +144,7 @@ export function Sheet({ visible, onClose, children, showClose = true, showHandle
                   onPress={onClose}
                   style={styles.closeHit}
                 >
-                  <GlassSurface interactive style={styles.close}>
+                  <GlassSurface interactive tone="light" style={styles.close}>
                     <Image source={require('@/assets/icons/home/x.svg')} style={styles.closeIcon} />
                   </GlassSurface>
                 </PressableScale>

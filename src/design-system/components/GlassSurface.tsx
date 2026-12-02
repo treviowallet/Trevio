@@ -14,6 +14,8 @@ export type GlassSurfaceProps = {
   interactive?: boolean;
   /** "subtle": lighter glass for cards sitting in content (default: "regular"). */
   strength?: 'regular' | 'subtle';
+  /** "light": stays white even over a dimmed backdrop (e.g. sheet close button). */
+  tone?: 'auto' | 'light';
 };
 
 /**
@@ -26,13 +28,17 @@ export function GlassSurface({
   children,
   interactive,
   strength = 'regular',
+  tone = 'auto',
 }: GlassSurfaceProps) {
   const subtle = strength === 'subtle';
+  const light = tone === 'light';
   if (LIQUID_GLASS) {
     return (
       <GlassView
         glassEffectStyle={subtle ? 'clear' : 'regular'}
         isInteractive={interactive}
+        colorScheme={light ? 'light' : 'auto'}
+        tintColor={light ? colors.glassTintLight : undefined}
         style={style}
       >
         {children}
@@ -43,7 +49,12 @@ export function GlassSurface({
   return (
     <View style={[styles.fallback, style]}>
       <BlurView intensity={subtle ? 12 : 30} tint="light" style={StyleSheet.absoluteFill} />
-      <View style={[StyleSheet.absoluteFill, subtle ? styles.fillSubtle : styles.fill]} />
+      <View
+        style={[
+          StyleSheet.absoluteFill,
+          light ? styles.fillLight : subtle ? styles.fillSubtle : styles.fill,
+        ]}
+      />
       {children}
     </View>
   );
@@ -58,5 +69,8 @@ const styles = StyleSheet.create({
   },
   fillSubtle: {
     backgroundColor: colors.glassFillSubtle,
+  },
+  fillLight: {
+    backgroundColor: colors.glassTintLight,
   },
 });

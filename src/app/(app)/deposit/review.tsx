@@ -13,7 +13,7 @@ import {
   spacing,
   Text,
 } from '@/design-system';
-import { BRL_FLAG, getDepositAsset } from '@/features/deposit/assets';
+import { BRL_FLAG, getDepositAsset, isSameCurrency } from '@/features/deposit/assets';
 import { usePixCharges } from '@/features/deposit/charges';
 import { SummaryRow } from '@/features/deposit/components/SummaryRow';
 import { formatPay, formatRate, formatReceive } from '@/features/deposit/format';
@@ -81,10 +81,13 @@ export default function ReviewScreen() {
                 value={formatReceive(draft.receiveCents, asset.ticker)}
                 onEdit={() => router.back()}
               />
-              <SummaryRow
-                label="Cotação aplicada"
-                value={quote ? `1 ${asset.ticker} = ${formatRate(quote.rate)}` : '—'}
-              />
+              {/* Reais into the BRL account have no conversion to show. */}
+              {!isSameCurrency(asset.id) && (
+                <SummaryRow
+                  label="Cotação aplicada"
+                  value={quote ? `1 ${asset.ticker} = ${formatRate(quote.rate)}` : '—'}
+                />
+              )}
               <SummaryRow label="Taxa de serviço" value={formatBRL(quote?.fee ?? '0')} />
               <SummaryRow label="Método de pagamento" value="PIX" />
               <SummaryRow label="Carteira de destino" value="Minha carteira" />

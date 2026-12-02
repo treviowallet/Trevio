@@ -93,6 +93,8 @@ export const colors = {
   glassFill: 'rgba(255,255,255,0.44)',
   /** Lighter glass fill for cards in content (setup banner) */
   glassFillSubtle: 'rgba(255,255,255,0.24)',
+  /** White glass that stays light over dark backdrops (sheet close button) */
+  glassTintLight: 'rgba(255,255,255,0.72)',
   /** Bottom glow behind the tab bar */
   tabBarGlow: 'rgba(31,117,215,0.22)',
   /** Currency chip inside amount cards */

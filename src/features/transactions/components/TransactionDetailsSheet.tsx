@@ -126,7 +126,8 @@ function buildSections(tx: Transaction, mask: (v: string) => string): Section[] 
   if (tx.crypto) general.push({ label: 'Rede', value: NETWORKS[tx.crypto.network].label });
 
   const conversion: Row[] = [
-    { label: 'Cotação', value: rateText(tx) },
+    // Reais in the BRL account were never converted: no rate to show.
+    ...(tx.token === 'BRL' ? [] : [{ label: 'Cotação', value: rateText(tx) }]),
     { label: 'Tarifa', value: feeText(tx) },
   ];
   const endToEnd: Row[] = tx.pix

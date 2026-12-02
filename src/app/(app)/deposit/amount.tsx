@@ -26,8 +26,9 @@ import {
   spacing,
   Text,
 } from '@/design-system';
-import { BRL_FLAG, getDepositAsset } from '@/features/deposit/assets';
+import { BRL_FLAG, getDepositAsset, isSameCurrency } from '@/features/deposit/assets';
 import { AmountCard } from '@/features/deposit/components/AmountCard';
+import { QuoteInfoSheet } from '@/features/deposit/components/QuoteInfoSheet';
 import {
   appendDigit,
   assetToBrlCents,
@@ -38,16 +39,14 @@ import {
 } from '@/features/deposit/math';
 import { formatRate } from '@/features/deposit/format';
 import { useQuote } from '@/features/deposit/queries';
-import {
-  MAX_PURCHASE_CENTS,
-  MIN_PURCHASE_CENTS,
-  usePurchaseDraft,
-} from '@/features/deposit/store';
+import { MAX_PURCHASE_CENTS, MIN_PURCHASE_CENTS, usePurchaseDraft } from '@/features/deposit/store';
 import { formatBRL, formatWithSign } from '@/lib/money/format';
 
-type Side = 'pay' | 'receive';
+/** Which currency the keypad types into. */
+type Typed = 'brl' | 'asset';
 
-const QUOTE_TIME = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' });
+/** Cards settle into their new places after a swap. */
+const swapIn = FadeIn.duration(duration.base).easing(easing.out);
 
 /** Typing cap (well above the purchase limit, so the limit message can show). */
 const TYPING_CAP_CENTS = 999_999_99;
@@ -57,46 +56,84 @@ export default function AmountScreen() {
   const insets = useSafeAreaInsets();
   const { asset: assetParam } = useLocalSearchParams<{ asset?: string }>();
   const asset = getDepositAsset(assetParam);
+  const sameCurrency = isSameCurrency(asset.id);
   const setAmounts = usePurchaseDraft((s) => s.setAmounts);
+  const setAsset = usePurchaseDraft((s) => s.setAsset);
 
   const { usableQuote: quote, isUnavailable, retry } = useQuote(asset.id);
   const rateMicros = quote ? rateToMicros(quote.rate) : 0;
 
-  // The side the keypad types into; the other side is derived from the quote.
-  const [side, setSide] = useState<Side>('pay');
+  // Always a purchase. Default order: reais (Pix) on top, asset below; the
+  // swap flips it to the asset on top ("Você compra") and reais below
+  // ("Você paga"). The keypad types into one currency; the other comes from the quote.
+  const [assetFirst, setAssetFirst] = useState(false);
+  const [typed, setTyped] = useState<Typed>('brl');
   const [typedCents, setTypedCents] = useState(0);
-  const [showQuoteDetails, setShowQuoteDetails] = useState(false);
+  const [quoteInfoOpen, setQuoteInfoOpen] = useState(false);
 
-  const payCents = side === 'pay' ? typedCents : assetToBrlCents(typedCents, rateMicros);
-  const receiveCents = side === 'receive' ? typedCents : brlToAssetCents(typedCents, rateMicros);
+  const brlCents = typed === 'brl' ? typedCents : assetToBrlCents(typedCents, rateMicros);
+  const assetCents = typed === 'asset' ? typedCents : brlToAssetCents(typedCents, rateMicros);
 
-  const tooLow = payCents > 0 && payCents < MIN_PURCHASE_CENTS;
-  const tooHigh = payCents > MAX_PURCHASE_CENTS;
-  const canContinue = !!quote && payCents >= MIN_PURCHASE_CENTS && !tooHigh;
+  const tooLow = brlCents > 0 && brlCents < MIN_PURCHASE_CENTS;
+  const tooHigh = brlCents > MAX_PURCHASE_CENTS;
+  const canContinue = !!quote && brlCents >= MIN_PURCHASE_CENTS && !tooHigh;
 
-  // Swap: switch which card is being typed into, keeping both values.
   const swapRotation = useSharedValue(0);
   const swapStyle = useAnimatedStyle(() => ({
     transform: [{ rotate: `${swapRotation.get()}deg` }],
   }));
 
-  const selectSide = (next: Side) => {
-    if (next === side) return;
-    setTypedCents(next === 'pay' ? payCents : receiveCents);
-    setSide(next);
+  // Swap: the currencies trade places. Each amount travels with its
+  // currency, so the numbers the user typed stay the same.
+  const swapCurrencies = () => {
+    const nextAssetFirst = !assetFirst;
+    // The keypad stays on the top card: whichever currency moves up is typed.
+    const top: Typed = nextAssetFirst ? 'asset' : 'brl';
+    if (top !== typed) {
+      setTypedCents(top === 'brl' ? brlCents : assetCents);
+      setTyped(top);
+    }
+    setAssetFirst(nextAssetFirst);
     swapRotation.set(
       withTiming(swapRotation.get() + 180, { duration: duration.slow, easing: easing.out }),
     );
   };
 
+  // Tapping a card types into it, keeping both values.
+  const typeInto = (next: Typed) => {
+    if (next === typed) return;
+    setTypedCents(next === 'brl' ? brlCents : assetCents);
+    setTyped(next);
+  };
+
   const handleContinue = () => {
     if (!quote || !canContinue) return;
-    setAmounts(payCents, receiveCents, quote);
+    // The review reads the draft: keep its asset in step with this screen's.
+    setAsset(asset.id);
+    setAmounts(brlCents, assetCents, quote);
     router.push('/deposit/review');
   };
 
+  const brlCard = {
+    amount: brlCents > 0 ? formatBRL(centsToDecimal(brlCents)) : null,
+    placeholder: 'R$ 0',
+    chipFlag: BRL_FLAG,
+    chipLabel: 'PIX',
+    active: typed === 'brl',
+    onPress: () => typeInto('brl'),
+  };
+  const assetCard = {
+    amount: assetCents > 0 ? formatWithSign(centsToDecimal(assetCents), asset.sign) : null,
+    placeholder: `${asset.sign} 0`,
+    chipFlag: asset.flag,
+    chipLabel: asset.ticker,
+    active: typed === 'asset',
+    onPress: () => typeInto('asset'),
+  };
+  const topCard = assetFirst ? assetCard : brlCard;
+  const bottomCard = assetFirst ? brlCard : assetCard;
+
   const rateLabel = quote ? formatRate(quote.rate) : '…';
-  const quoteTime = quote ? QUOTE_TIME.format(new Date(quote.marketTime)) : '';
   const fade = {
     entering: FadeIn.duration(duration.base).easing(easing.out),
     exiting: FadeOut.duration(duration.fast),
@@ -113,44 +150,41 @@ export default function AmountScreen() {
         </View>
 
         <View style={styles.cards}>
-          <AmountCard
-            label="Você compra"
-            labelColor="textFaint"
-            amount={payCents > 0 ? formatBRL(centsToDecimal(payCents)) : null}
-            placeholder="R$ 0"
-            amountColor="textBalance"
-            chipFlag={BRL_FLAG}
-            chipLabel="PIX"
-            active={side === 'pay'}
-            onPress={() => selectSide('pay')}
-          />
-          <AmountCard
-            label="Você recebe"
-            labelColor="textAction"
-            amount={receiveCents > 0 ? formatWithSign(centsToDecimal(receiveCents), asset.sign) : null}
-            placeholder={`${asset.sign} 0`}
-            amountColor="textPrimary"
-            chipFlag={asset.flag}
-            chipLabel={asset.ticker}
-            active={side === 'receive'}
-            onPress={() => selectSide('receive')}
-          />
+          <Animated.View key={`top-${assetFirst}`} entering={swapIn}>
+            <AmountCard
+              label="Você compra"
+              labelColor="textFaint"
+              amountColor="textBalance"
+              {...topCard}
+            />
+          </Animated.View>
+          <Animated.View key={`bottom-${assetFirst}`} entering={swapIn}>
+            <AmountCard
+              label={assetFirst ? 'Você paga' : 'Você recebe'}
+              labelColor="textAction"
+              amountColor="textPrimary"
+              {...bottomCard}
+            />
+          </Animated.View>
 
-          <View style={styles.swapSlot} pointerEvents="box-none">
-            <PressableScale
-              accessibilityLabel="Inverter campo de digitação"
-              pressedScale={0.9}
-              onPress={() => selectSide(side === 'pay' ? 'receive' : 'pay')}
-              style={styles.swap}
-            >
-              <Animated.View style={swapStyle}>
-                <Image
-                  source={require('@/assets/icons/deposit/arrows-down-up.svg')}
-                  style={styles.swapIcon}
-                />
-              </Animated.View>
-            </PressableScale>
-          </View>
+          {/* Reais for reais has nothing to swap. */}
+          {!sameCurrency && (
+            <View style={styles.swapSlot} pointerEvents="box-none">
+              <PressableScale
+                accessibilityLabel="Inverter as moedas"
+                pressedScale={0.9}
+                onPress={swapCurrencies}
+                style={styles.swap}
+              >
+                <Animated.View style={swapStyle}>
+                  <Image
+                    source={require('@/assets/icons/deposit/arrows-down-up.svg')}
+                    style={styles.swapIcon}
+                  />
+                </Animated.View>
+              </PressableScale>
+            </View>
+          )}
         </View>
 
         <View style={styles.hint}>
@@ -167,56 +201,54 @@ export default function AmountScreen() {
       </View>
 
       <View style={[styles.keyboard, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
-        <PressableScale
-          haptic={false}
-          pressedScale={0.99}
-          onPress={() => (isUnavailable ? retry() : setShowQuoteDetails((v) => !v))}
-          accessibilityLabel={
-            isUnavailable
-              ? 'Cotação indisponível. Toque para tentar de novo'
-              : `Cotação do ${asset.fiatName}: ${rateLabel}`
-          }
-          accessibilityState={{ expanded: showQuoteDetails }}
-          style={styles.quote}
-        >
-          <View style={styles.quoteRow}>
+        {sameCurrency ? (
+          // Reais into the BRL account: nothing to quote.
+          <View style={[styles.quote, styles.quoteRow]}>
             <View style={styles.quoteLeft}>
-              <View style={styles.flags}>
-                <Image source={BRL_FLAG} style={[styles.quoteFlag, styles.quoteFlagBack]} />
-                <Image source={asset.flag} style={styles.quoteFlag} />
+              <Image source={BRL_FLAG} style={styles.quoteFlag} />
+              <Text variant="label" color="textRowSecondary">
+                Sem conversão · você recebe o mesmo valor
+              </Text>
+            </View>
+          </View>
+        ) : (
+          <PressableScale
+            haptic={false}
+            pressedScale={0.99}
+            onPress={() => (isUnavailable ? retry() : setQuoteInfoOpen(true))}
+            accessibilityLabel={
+              isUnavailable
+                ? 'Cotação indisponível. Toque para tentar de novo'
+                : `Cotação do ${asset.fiatName}: ${rateLabel}. Toque para ver detalhes`
+            }
+            style={styles.quote}
+          >
+            <View style={styles.quoteRow}>
+              <View style={styles.quoteLeft}>
+                <View style={styles.flags}>
+                  <Image source={BRL_FLAG} style={[styles.quoteFlag, styles.quoteFlagBack]} />
+                  <Image source={asset.flag} style={styles.quoteFlag} />
+                </View>
+                {isUnavailable ? (
+                  <Text variant="label" color="danger">
+                    Cotação indisponível · Tentar de novo
+                  </Text>
+                ) : (
+                  <Text variant="label" color="textRowSecondary">
+                    Cotação do {asset.fiatName}: {rateLabel}
+                  </Text>
+                )}
               </View>
-              {isUnavailable ? (
-                <Text variant="label" color="danger">
-                  Cotação indisponível · Tentar de novo
-                </Text>
-              ) : (
-                <Text variant="label" color="textRowSecondary">
-                  Cotação do {asset.fiatName}: {rateLabel}
-                </Text>
+              {!isUnavailable && (
+                <Image
+                  source={require('@/assets/icons/deposit/info.svg')}
+                  tintColor={colors.textRowSecondary}
+                  style={styles.info}
+                />
               )}
             </View>
-            {!isUnavailable && (
-              <Image
-                source={require('@/assets/icons/deposit/caret-down.svg')}
-                tintColor={colors.textRowSecondary}
-                style={[styles.caret, showQuoteDetails && styles.caretOpen]}
-              />
-            )}
-          </View>
-          {showQuoteDetails && quote && !isUnavailable && (
-            <Animated.View {...fade} style={styles.quoteDetails}>
-              <Text variant="caption" color="textRowSecondary">
-                Dólar comercial (venda), atualizado às {quoteTime}
-              </Text>
-              <Text variant="caption" color="textRowSecondary">
-                Taxa de serviço: {formatBRL(quote.fee)}
-              </Text>
-              <Text variant="caption" color="textRowSecondary">
-                A cotação é atualizada a cada 30 segundos.
-              </Text>
-            </Animated.View>
-          )}
-        </PressableScale>
+          </PressableScale>
+        )}
 
         <Button title="Continuar" disabled={!canContinue} onPress={handleContinue} />
 
@@ -226,6 +258,13 @@ export default function AmountScreen() {
           onClear={() => setTypedCents(0)}
         />
       </View>
+
+      <QuoteInfoSheet
+        visible={quoteInfoOpen}
+        onClose={() => setQuoteInfoOpen(false)}
+        asset={asset}
+        quote={quote}
+      />
     </View>
   );
 }
@@ -314,16 +353,8 @@ const styles = StyleSheet.create({
   quoteFlagBack: {
     marginRight: -scale(10),
   },
-  caret: {
-    width: scale(16),
-    height: scale(16),
-  },
-  caretOpen: {
-    transform: [{ rotate: '180deg' }],
-  },
-  quoteDetails: {
-    gap: spacing.xxs,
-    paddingBottom: spacing.sm,
-    paddingLeft: QUOTE_FLAG * 2 - scale(10) + spacing.xs,
+  info: {
+    width: scale(18),
+    height: scale(18),
   },
 });

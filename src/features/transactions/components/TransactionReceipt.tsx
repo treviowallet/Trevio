@@ -41,7 +41,9 @@ function receiptDate(iso: string): string {
   return `${date} · ${time}`;
 }
 
-function rate(tx: Transaction): string {
+/** Undefined for reais in the BRL account: nothing was converted. */
+function rate(tx: Transaction): string | undefined {
+  if (tx.token === 'BRL') return undefined;
   return `1 ${tx.token} = ${formatBRL((Number(tx.fiatAmount) / Number(tx.amount)).toFixed(2))}`;
 }
 
@@ -73,12 +75,12 @@ export function buildReceipt(tx: Transaction, userName: string): ReceiptModel {
         ),
       },
       to: you,
-      values: [
+      values: rowsOf(
         { label: 'Pago via Pix', value: formatBRL(tx.fiatAmount) },
         { label: 'Recebido', value: token },
         { label: 'Cotação', value: rate(tx) },
         { label: 'Tarifa', value: fee(tx) },
-      ],
+      ),
       id: tx.pix && { label: 'ID/Transação', value: tx.pix.endToEndId },
     };
   }
@@ -119,11 +121,11 @@ export function buildReceipt(tx: Transaction, userName: string): ReceiptModel {
     amount: formatBRL(tx.fiatAmount),
     from: incoming ? other : you,
     to: incoming ? you : other,
-    values: [
+    values: rowsOf(
       { label: incoming ? 'Creditado' : 'Debitado', value: token },
       { label: 'Cotação', value: rate(tx) },
       { label: 'Tarifa', value: fee(tx) },
-    ],
+    ),
     id: tx.pix && { label: 'ID/Transação', value: tx.pix.endToEndId },
   };
 }

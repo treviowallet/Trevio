@@ -23,15 +23,15 @@ export function DepositSheet({ visible, onClose, onPix, onCrypto }: Props) {
           Adicionar dinheiro
         </Text>
         <Text variant="footnote" color="textTertiary">
-          Escolha como adicionar USDT à sua conta
+          Escolha como deseja adicionar saldo à sua conta
         </Text>
       </View>
 
       <View style={styles.methods}>
         <MethodRow
           position="top"
-          title="Pix"
-          subtitle="Compre usando Pix"
+          title="Comprar com Pix"
+          subtitle="Compre dólar ou euro com reais"
           icon={require('@/assets/icons/home/pix.svg')}
           onPress={onPix}
         />
@@ -117,6 +117,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.xs,
     flex: 1,
+    // Keep longer subtitles clear of the caret.
+    marginRight: spacing.xs,
   },
   rowIcon: {
     width: scale(40),
@@ -131,6 +133,7 @@ const styles = StyleSheet.create({
     height: scale(20),
   },
   rowTexts: {
+    flex: 1,
     gap: spacing.xxs,
   },
   caret: {
