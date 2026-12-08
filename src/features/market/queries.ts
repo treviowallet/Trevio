@@ -4,34 +4,41 @@ import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
 import {
-  getCoinDetail,
-  getGlobalMarket,
+  getAssetPlatforms,
+  getCoinMarket,
+  getCoinProfile,
   getMarkets,
   getPriceChart,
+  getTokenSafety,
   getTrending,
   searchCoins,
   type ChartPeriod,
+  type ContractRef,
 } from './api/market';
 
 export const marketKeys = {
   all: ['market'] as const,
   list: () => [...marketKeys.all, 'list'] as const,
-  global: () => [...marketKeys.all, 'global'] as const,
   trending: () => [...marketKeys.all, 'trending'] as const,
   search: (query: string) => [...marketKeys.all, 'search', query] as const,
-  coin: (id: string) => [...marketKeys.all, 'coin', id] as const,
+  coinMarket: (id: string) => [...marketKeys.all, 'coin', id, 'market'] as const,
+  coinProfile: (id: string) => [...marketKeys.all, 'coin', id, 'profile'] as const,
   chart: (id: string, days: ChartPeriod) => [...marketKeys.all, 'chart', id, days] as const,
+  platforms: () => [...marketKeys.all, 'platforms'] as const,
+  safety: (network: string, address: string) =>
+    [...marketKeys.all, 'safety', network, address] as const,
 };
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
 
 /**
  * Refresh cadence. Prices move fast but the API is metered: the list and the
- * open coin refresh every minute (CoinGecko's own cache is ~30–60s), slower
- * indicators less often.
+ * open coin refresh every minute (CoinGecko's own cache is ~30–60s); profiles,
+ * chains and safety data barely change and are cached for long.
  */
-const LIVE_MS = 60_000;
-const GLOBAL_MS = 5 * 60_000;
-const TRENDING_MS = 10 * 60_000;
-const MINUTE = 60_000;
+const LIVE_MS = MINUTE;
+const TRENDING_MS = 10 * MINUTE;
 
 /** Long ranges barely change minute to minute; cache them longer. */
 const CHART_STALE: Record<ChartPeriod, number> = {
@@ -39,7 +46,8 @@ const CHART_STALE: Record<ChartPeriod, number> = {
   '7': 5 * MINUTE,
   '30': 15 * MINUTE,
   '90': 30 * MINUTE,
-  '365': 60 * MINUTE,
+  '365': HOUR,
+  max: 6 * HOUR,
 };
 
 /**
@@ -68,15 +76,6 @@ export function useMarketList() {
   });
 }
 
-export function useGlobalMarket() {
-  return useQuery({
-    queryKey: marketKeys.global(),
-    queryFn: ({ signal }) => getGlobalMarket(signal),
-    staleTime: GLOBAL_MS / 2,
-    refetchInterval: useLiveInterval(GLOBAL_MS),
-  });
-}
-
 export function useTrendingCoins() {
   return useQuery({
     queryKey: marketKeys.trending(),
@@ -98,12 +97,21 @@ export function useCoinSearch(query: string) {
   });
 }
 
-export function useCoinDetail(id: string) {
+/** Live price and market figures of one coin. */
+export function useCoinMarket(id: string) {
   return useQuery({
-    queryKey: marketKeys.coin(id),
-    queryFn: ({ signal }) => getCoinDetail(id, signal),
+    queryKey: marketKeys.coinMarket(id),
+    queryFn: ({ signal }) => getCoinMarket(id, signal),
     staleTime: LIVE_MS / 2,
     refetchInterval: useLiveInterval(LIVE_MS),
+  });
+}
+
+export function useCoinProfile(id: string) {
+  return useQuery({
+    queryKey: marketKeys.coinProfile(id),
+    queryFn: ({ signal }) => getCoinProfile(id, signal),
+    staleTime: 6 * HOUR,
   });
 }
 
@@ -116,5 +124,28 @@ export function usePriceChart(id: string, days: ChartPeriod) {
     refetchInterval: days === '1' ? interval : false,
     // Switching periods keeps the old line on screen until the new one lands.
     placeholderData: keepPreviousData,
+  });
+}
+
+/** Chain names and logos — one call a day. */
+export function useAssetPlatforms() {
+  return useQuery({
+    queryKey: marketKeys.platforms(),
+    queryFn: ({ signal }) => getAssetPlatforms(signal),
+    staleTime: 24 * HOUR,
+    gcTime: 24 * HOUR,
+  });
+}
+
+/** Contract safety on GeckoTerminal; disabled for native coins (no contract). */
+export function useTokenSafety(contract: ContractRef | undefined) {
+  const network = contract?.onchainNetwork ?? '';
+  const address = contract?.address ?? '';
+  return useQuery({
+    queryKey: marketKeys.safety(network, address),
+    queryFn: ({ signal }) => getTokenSafety(network, address, signal),
+    enabled: !!network && !!address,
+    staleTime: 30 * MINUTE,
+    retry: 1,
   });
 }

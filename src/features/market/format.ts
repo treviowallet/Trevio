@@ -73,11 +73,14 @@ export function formatCompactNumber(value: number | null, suffix?: string): stri
   return suffix ? `${text} ${suffix}` : text;
 }
 
-/** 3.2 → "+3,2%" · -0.8 → "-0,8%" (Figma uses a plain hyphen). */
-export function formatChange(value: number | null): string {
+/**
+ * 3.2 → "+3,2%" · -0.8 → "-0,8%" (Figma uses a plain hyphen). `unsigned`
+ * drops the sign where a triangle already shows the direction.
+ */
+export function formatChange(value: number | null, unsigned = false): string {
   if (value === null) return NO_VALUE;
   const rounded = Math.round(value * 10) / 10;
-  const sign = rounded > 0 ? '+' : rounded < 0 ? '-' : '';
+  const sign = unsigned ? '' : rounded > 0 ? '+' : rounded < 0 ? '-' : '';
   return `${sign}${Math.abs(rounded).toLocaleString('pt-BR', {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
@@ -85,9 +88,14 @@ export function formatChange(value: number | null): string {
 }
 
 /** 56.2 → "56,2%" */
-export function formatPercent(value: number | null): string {
+export function formatPercent(value: number | null, digits = 1): string {
   if (value === null) return NO_VALUE;
-  return `${value.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
+  return `${value.toLocaleString('pt-BR', { minimumFractionDigits: digits, maximumFractionDigits: digits })}%`;
+}
+
+/** "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263" → "DezX…B263" */
+export function shortAddress(address: string): string {
+  return address.length > 12 ? `${address.slice(0, 4)}…${address.slice(-4)}` : address;
 }
 
 export type Trend = 'up' | 'down' | 'flat';
@@ -117,7 +125,7 @@ export function formatTime(ms: number): string {
 /** Chart cursor label: time within 1 day, date (+ time up to 90 days) beyond. */
 export function formatChartDate(ms: number, days: string): string {
   if (days === '1') return timeFormat.format(ms);
-  if (days === '365') return tidy(dayMonthYear.format(ms));
+  if (days === '365' || days === 'max') return tidy(dayMonthYear.format(ms));
   return `${tidy(dayMonth.format(ms))}, ${timeFormat.format(ms)}`;
 }
 

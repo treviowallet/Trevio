@@ -39,13 +39,11 @@ import { openCoin } from '../navigation';
 import {
   marketKeys,
   useCoinSearch,
-  useGlobalMarket,
   useMarketList,
   useTrendingCoins,
 } from '../queries';
 import { CoinRow } from './CoinRow';
 import { MarketErrorState } from './MarketErrorState';
-import { MarketOverview } from './MarketOverview';
 import { CoinRowSkeleton } from './Skeleton';
 import { TrendingStrip } from './TrendingStrip';
 
@@ -63,15 +61,14 @@ type Props = {
 };
 
 /**
- * Figma "Mercado": search + coin rows, plus the whole-market overview, the
- * coins trending on CoinGecko and the top 100 by market cap, re-sortable.
+ * Figma "Mercado": search + coin rows, plus the coins trending on CoinGecko
+ * and the top 100 by market cap, re-sortable.
  * Live CoinGecko data refreshes every minute while the tab is open; pull down
  * to refresh now (same orb, sound and haptics as the Home).
  */
 export function MarketView({ paddingTop, paddingBottom }: Props) {
   const queryClient = useQueryClient();
   const list = useMarketList();
-  const global = useGlobalMarket();
   const trending = useTrendingCoins();
 
   const [query, setQuery] = useState('');
@@ -83,7 +80,6 @@ export function MarketView({ paddingTop, paddingBottom }: Props) {
   const { scrollHandler, pull, refreshing, spacerStyle, start } = usePullToRefresh(() =>
     Promise.all([
       queryClient.refetchQueries({ queryKey: marketKeys.list() }),
-      queryClient.refetchQueries({ queryKey: marketKeys.global() }),
       queryClient.refetchQueries({ queryKey: marketKeys.trending() }),
     ]),
   );
@@ -103,9 +99,6 @@ export function MarketView({ paddingTop, paddingBottom }: Props) {
     <>
       <Animated.View style={spacerStyle} />
       <View style={styles.header}>
-        <Text variant="title2Strong" accessibilityRole="header">
-          Mercado
-        </Text>
         <SearchField
           value={query}
           onChangeText={setQuery}
@@ -116,7 +109,6 @@ export function MarketView({ paddingTop, paddingBottom }: Props) {
 
         {!searching && (
           <>
-            <MarketOverview data={global.data} failed={global.isError} />
             <TrendingStrip coins={trending.isError ? undefined : trending.data} onPress={openCoin} />
             <View style={styles.listHeader}>
               <View style={styles.listTitle}>

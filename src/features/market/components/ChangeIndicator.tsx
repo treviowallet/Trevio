@@ -10,6 +10,10 @@ type Props = {
   variant?: TypographyVariant;
   /** Text after the percentage, e.g. "em 24h" (stays gray). */
   suffix?: string;
+  /** Shown instead of the percentage (e.g. "US$ 0,32"); `value` still sets the direction. */
+  label?: string;
+  /** Drop the +/- sign: the triangle already shows the direction. */
+  unsigned?: boolean;
 };
 
 const TREND_COLOR: Record<'up' | 'down' | 'flat', ColorToken> = {
@@ -22,9 +26,9 @@ const TREND_COLOR: Record<'up' | 'down' | 'flat', ColorToken> = {
 const BOX = scale(10);
 
 /** Figma price change: small rounded triangle + "+3,2%" in green, "-0,8%" in red. */
-export function ChangeIndicator({ value, variant = 'caption', suffix }: Props) {
+export function ChangeIndicator({ value, variant = 'caption', suffix, label: custom, unsigned }: Props) {
   const trend = trendOf(value);
-  const label = formatChange(value);
+  const label = custom ?? formatChange(value, unsigned);
   const spoken = trend === 'up' ? `alta de ${label}` : trend === 'down' ? `queda de ${label}` : label;
 
   return (

@@ -19,12 +19,68 @@ export type MarketCoin = {
   volume24h: number | null;
 };
 
-export type GlobalMarket = {
-  totalMarketCap: number;
-  totalVolume24h: number;
-  marketCapChange24h: number | null;
-  btcDominance: number | null;
-  activeCoins: number | null;
+/** Live market figures of one coin (light endpoint, refreshed every minute). */
+export type CoinMarket = MarketCoin & {
+  priceChange24h: number | null;
+  high24h: number | null;
+  low24h: number | null;
+  fullyDilutedValuation: number | null;
+  circulatingSupply: number | null;
+  totalSupply: number | null;
+  maxSupply: number | null;
+  ath: number | null;
+  athChange: number | null;
+  athDate: string | null;
+};
+
+export type ContractRef = {
+  /** CoinGecko asset platform id, e.g. "solana", "binance-smart-chain". */
+  platformId: string;
+  address: string;
+  /** GeckoTerminal network id for on-chain data, e.g. "eth", "bsc". */
+  onchainNetwork: string | null;
+};
+
+export type CoinLinks = {
+  website: string | null;
+  whitepaper: string | null;
+  twitter: string | null;
+  discord: string | null;
+  telegram: string | null;
+  explorer: string | null;
+};
+
+/** Slow-changing profile: description, links, contracts, community sentiment. */
+export type CoinProfile = {
+  id: string;
+  name: string;
+  symbol: string;
+  image: string | null;
+  description: string | null;
+  /** Share of CoinGecko community votes that are bullish (0–100). */
+  sentimentUp: number | null;
+  genesisDate: string | null;
+  categories: string[];
+  links: CoinLinks;
+  /** Main chain first. Empty for native coins (BTC, ETH, SOL…). */
+  contracts: ContractRef[];
+  pageUrl: string;
+};
+
+export type AssetPlatform = { id: string; name: string; image: string | null };
+
+/** GeckoTerminal security signals for a token contract. */
+export type TokenSafety = {
+  /** 0–100 */
+  score: number | null;
+  honeypot: boolean | null;
+  /** null when the chain has no such authority (EVM). */
+  mintAuthority: boolean | null;
+  freezeAuthority: boolean | null;
+  verified: boolean | null;
+  holders: number | null;
+  top10Share: number | null;
+  developerShare: number | null;
 };
 
 export type TrendingCoin = {
@@ -36,30 +92,10 @@ export type TrendingCoin = {
   change24h: number | null;
 };
 
-export type CoinDetail = MarketCoin & {
-  high24h: number | null;
-  low24h: number | null;
-  change1h: number | null;
-  change7d: number | null;
-  change30d: number | null;
-  change1y: number | null;
-  fullyDilutedValuation: number | null;
-  circulatingSupply: number | null;
-  totalSupply: number | null;
-  maxSupply: number | null;
-  ath: number | null;
-  athChange: number | null;
-  athDate: string | null;
-  atl: number | null;
-  atlDate: string | null;
-  homepage: string | null;
-  categories: string[];
-};
-
 /** [timestamp ms, price] */
 export type PricePoint = [number, number];
 
-export const CHART_PERIODS = ['1', '7', '30', '90', '365'] as const;
+export const CHART_PERIODS = ['1', '7', '30', '90', '365', 'max'] as const;
 export type ChartPeriod = (typeof CHART_PERIODS)[number];
 
 // ---------- Raw response types (only the fields we read) ----------
@@ -72,18 +108,18 @@ type RawMarket = {
   market_cap_rank?: number | null;
   current_price?: number | null;
   price_change_percentage_24h?: number | null;
+  price_change_24h?: number | null;
   market_cap?: number | null;
   total_volume?: number | null;
-};
-
-type RawGlobal = {
-  data: {
-    total_market_cap?: Record<string, number>;
-    total_volume?: Record<string, number>;
-    market_cap_percentage?: Record<string, number>;
-    market_cap_change_percentage_24h_usd?: number;
-    active_cryptocurrencies?: number;
-  };
+  high_24h?: number | null;
+  low_24h?: number | null;
+  fully_diluted_valuation?: number | null;
+  circulating_supply?: number | null;
+  total_supply?: number | null;
+  max_supply?: number | null;
+  ath?: number | null;
+  ath_change_percentage?: number | null;
+  ath_date?: string | null;
 };
 
 type RawTrending = {
@@ -106,36 +142,45 @@ type RawCoin = {
   id: string;
   name: string;
   symbol: string;
-  market_cap_rank?: number | null;
+  asset_platform_id?: string | null;
   image?: { large?: string; small?: string };
+  description?: Record<string, string>;
+  sentiment_votes_up_percentage?: number | null;
+  genesis_date?: string | null;
   categories?: (string | null)[];
-  links?: { homepage?: string[] };
-  market_data?: {
-    current_price?: Record<string, number>;
-    market_cap?: Record<string, number>;
-    total_volume?: Record<string, number>;
-    high_24h?: Record<string, number>;
-    low_24h?: Record<string, number>;
-    fully_diluted_valuation?: Record<string, number>;
-    ath?: Record<string, number>;
-    ath_change_percentage?: Record<string, number>;
-    ath_date?: Record<string, string>;
-    atl?: Record<string, number>;
-    atl_date?: Record<string, string>;
-    price_change_percentage_24h?: number | null;
-    price_change_percentage_7d?: number | null;
-    price_change_percentage_30d?: number | null;
-    price_change_percentage_1y?: number | null;
-    price_change_percentage_1h_in_currency?: Record<string, number>;
-    circulating_supply?: number | null;
-    total_supply?: number | null;
-    max_supply?: number | null;
+  links?: {
+    homepage?: string[];
+    whitepaper?: string;
+    blockchain_site?: string[];
+    twitter_screen_name?: string;
+    telegram_channel_identifier?: string;
+    chat_url?: string[];
+  };
+  detail_platforms?: Record<string, { contract_address?: string; geckoterminal_url?: string } | undefined>;
+};
+
+type RawPlatform = { id: string; name: string; image?: { small?: string; thumb?: string } | null };
+
+type RawTokenInfo = {
+  data?: {
+    attributes?: {
+      gt_score?: number | null;
+      gt_verified?: boolean | null;
+      is_honeypot?: boolean | 'unknown' | null;
+      mint_authority?: string | null;
+      freeze_authority?: string | null;
+      holders?: { count?: number | null; distribution_percentage?: Record<string, string> } | null;
+      developer_holding_percentage?: string | null;
+    };
   };
 };
 
 type RawChart = { prices?: PricePoint[] };
 
 const num = (v: number | null | undefined) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+const numStr = (v: string | null | undefined) => (v == null ? null : num(Number(v)));
+const firstUrl = (urls?: (string | null | undefined)[]) =>
+  urls?.map((u) => u?.trim()).find((u): u is string => !!u && /^https?:\/\//.test(u)) ?? null;
 
 function toMarketCoin(raw: RawMarket): MarketCoin {
   return {
@@ -149,6 +194,24 @@ function toMarketCoin(raw: RawMarket): MarketCoin {
     marketCap: num(raw.market_cap),
     volume24h: num(raw.total_volume),
   };
+}
+
+/** CoinGecko descriptions are HTML with links; we show plain paragraphs. */
+function plainText(html: string | undefined): string | null {
+  if (!html) return null;
+  const text = html
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/\r\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  return text || null;
 }
 
 // ---------- Endpoints ----------
@@ -173,15 +236,100 @@ export async function getMarkets(
   return raw.map(toMarketCoin);
 }
 
-/** Whole-market indicators (`/global`). */
-export async function getGlobalMarket(signal?: AbortSignal): Promise<GlobalMarket> {
-  const { data } = await cgGet<RawGlobal>('/global', undefined, signal);
+/** Live figures of one coin — ~1 KB, cheap enough to poll every minute. */
+export async function getCoinMarket(id: string, signal?: AbortSignal): Promise<CoinMarket | null> {
+  const [raw] = await cgGet<RawMarket[]>('/coins/markets', { vs_currency: VS, ids: id }, signal);
+  if (!raw) return null;
   return {
-    totalMarketCap: data.total_market_cap?.[VS] ?? 0,
-    totalVolume24h: data.total_volume?.[VS] ?? 0,
-    marketCapChange24h: num(data.market_cap_change_percentage_24h_usd),
-    btcDominance: num(data.market_cap_percentage?.btc),
-    activeCoins: num(data.active_cryptocurrencies),
+    ...toMarketCoin(raw),
+    priceChange24h: num(raw.price_change_24h),
+    high24h: num(raw.high_24h),
+    low24h: num(raw.low_24h),
+    fullyDilutedValuation: num(raw.fully_diluted_valuation),
+    circulatingSupply: num(raw.circulating_supply),
+    totalSupply: num(raw.total_supply),
+    maxSupply: num(raw.max_supply),
+    ath: num(raw.ath),
+    athChange: num(raw.ath_change_percentage),
+    athDate: raw.ath_date ?? null,
+  };
+}
+
+/**
+ * Profile of one coin (`/coins/{id}`), with localizations so the description
+ * comes in Portuguese when CoinGecko has it (English otherwise). Heavy, so
+ * it's cached for hours and never polled.
+ */
+export async function getCoinProfile(id: string, signal?: AbortSignal): Promise<CoinProfile> {
+  const raw = await cgGet<RawCoin>(
+    `/coins/${encodeURIComponent(id)}`,
+    { localization: true, tickers: false, market_data: false, community_data: false, developer_data: false, sparkline: false },
+    signal,
+  );
+  const l = raw.links ?? {};
+  const contracts = Object.entries(raw.detail_platforms ?? {})
+    .map(([platformId, d]): ContractRef | null => {
+      const address = d?.contract_address?.trim();
+      if (!platformId || !address) return null;
+      // ".../eth/tokens/0x…" → "eth"
+      const network = d?.geckoterminal_url?.match(/geckoterminal\.com\/([^/]+)\/tokens\//)?.[1] ?? null;
+      return { platformId, address, onchainNetwork: network };
+    })
+    .filter((c): c is ContractRef => !!c)
+    .sort((a, b) => Number(b.platformId === raw.asset_platform_id) - Number(a.platformId === raw.asset_platform_id));
+
+  return {
+    id: raw.id,
+    name: raw.name,
+    symbol: raw.symbol.toUpperCase(),
+    image: raw.image?.large ?? raw.image?.small ?? null,
+    description: plainText(raw.description?.pt) ?? plainText(raw.description?.en),
+    sentimentUp: num(raw.sentiment_votes_up_percentage),
+    genesisDate: raw.genesis_date ?? null,
+    categories: (raw.categories ?? []).filter((c): c is string => !!c),
+    links: {
+      website: firstUrl(l.homepage),
+      whitepaper: firstUrl([l.whitepaper]),
+      twitter: l.twitter_screen_name ? `https://x.com/${l.twitter_screen_name}` : null,
+      discord: firstUrl(l.chat_url?.filter((u) => u.includes('discord'))),
+      telegram: l.telegram_channel_identifier ? `https://t.me/${l.telegram_channel_identifier}` : null,
+      explorer: firstUrl(l.blockchain_site),
+    },
+    contracts,
+    pageUrl: `https://www.coingecko.com/pt/moedas/${raw.id}`,
+  };
+}
+
+/** Every chain CoinGecko knows (`/asset_platforms`): names and logos. */
+export async function getAssetPlatforms(signal?: AbortSignal): Promise<Map<string, AssetPlatform>> {
+  const raw = await cgGet<RawPlatform[]>('/asset_platforms', undefined, signal);
+  return new Map(
+    raw.map((p) => [p.id, { id: p.id, name: p.name, image: p.image?.small ?? p.image?.thumb ?? null }]),
+  );
+}
+
+/** GeckoTerminal security data for a contract (`/onchain/networks/{n}/tokens/{a}/info`). */
+export async function getTokenSafety(
+  network: string,
+  address: string,
+  signal?: AbortSignal,
+): Promise<TokenSafety> {
+  const raw = await cgGet<RawTokenInfo>(
+    `/onchain/networks/${encodeURIComponent(network)}/tokens/${encodeURIComponent(address)}/info`,
+    undefined,
+    signal,
+  );
+  const a = raw.data?.attributes ?? {};
+  const authority = (v: string | null | undefined) => (v === 'yes' ? true : v === 'no' ? false : null);
+  return {
+    score: num(a.gt_score),
+    honeypot: typeof a.is_honeypot === 'boolean' ? a.is_honeypot : null,
+    mintAuthority: authority(a.mint_authority),
+    freezeAuthority: authority(a.freeze_authority),
+    verified: typeof a.gt_verified === 'boolean' ? a.gt_verified : null,
+    holders: num(a.holders?.count),
+    top10Share: numStr(a.holders?.distribution_percentage?.top_10),
+    developerShare: numStr(a.developer_holding_percentage),
   };
 }
 
@@ -211,52 +359,6 @@ export async function searchCoins(query: string, signal?: AbortSignal): Promise<
   // Keep CoinGecko's relevance order, not market cap order.
   const byId = new Map(markets.map((m) => [m.id, m]));
   return ids.map((id) => byId.get(id)).filter((m): m is MarketCoin => !!m);
-}
-
-/** Full profile and performance of one coin (`/coins/{id}`). */
-export async function getCoinDetail(id: string, signal?: AbortSignal): Promise<CoinDetail> {
-  const raw = await cgGet<RawCoin>(
-    `/coins/${encodeURIComponent(id)}`,
-    {
-      localization: false,
-      tickers: false,
-      community_data: false,
-      developer_data: false,
-      sparkline: false,
-    },
-    signal,
-  );
-  const m = raw.market_data ?? {};
-  const v = (record?: Record<string, number>) => num(record?.[VS]);
-
-  return {
-    id: raw.id,
-    name: raw.name,
-    symbol: raw.symbol.toUpperCase(),
-    image: raw.image?.large ?? raw.image?.small ?? null,
-    rank: num(raw.market_cap_rank),
-    price: v(m.current_price),
-    change24h: num(m.price_change_percentage_24h),
-    marketCap: v(m.market_cap),
-    volume24h: v(m.total_volume),
-    high24h: v(m.high_24h),
-    low24h: v(m.low_24h),
-    change1h: v(m.price_change_percentage_1h_in_currency),
-    change7d: num(m.price_change_percentage_7d),
-    change30d: num(m.price_change_percentage_30d),
-    change1y: num(m.price_change_percentage_1y),
-    fullyDilutedValuation: v(m.fully_diluted_valuation),
-    circulatingSupply: num(m.circulating_supply),
-    totalSupply: num(m.total_supply),
-    maxSupply: num(m.max_supply),
-    ath: v(m.ath),
-    athChange: v(m.ath_change_percentage),
-    athDate: m.ath_date?.[VS] ?? null,
-    atl: v(m.atl),
-    atlDate: m.atl_date?.[VS] ?? null,
-    homepage: raw.links?.homepage?.find((url) => !!url) ?? null,
-    categories: (raw.categories ?? []).filter((c): c is string => !!c),
-  };
 }
 
 /**
