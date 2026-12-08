@@ -39,9 +39,11 @@ import { openCoin } from '../navigation';
 import {
   marketKeys,
   useCoinSearch,
+  useCoinsByIds,
   useMarketList,
   useTrendingCoins,
 } from '../queries';
+import { useWatchlist } from '../watchlist';
 import { CoinRow } from './CoinRow';
 import { MarketErrorState } from './MarketErrorState';
 import { CoinRowSkeleton } from './Skeleton';
@@ -77,21 +79,35 @@ export function MarketView({ paddingTop, paddingBottom }: Props) {
   const debouncedQuery = useDebouncedValue(query, SEARCH_DEBOUNCE_MS);
   const search = useCoinSearch(searching ? debouncedQuery : '');
 
+  // Favorites: rows come from the top 100 when there, the rest by id.
+  const favorites = useWatchlist((s) => s.favorites);
+  const showFavorites = sort === 'favorites' && !searching;
+  const missingFavoriteIds = useMemo(() => {
+    const loaded = new Set((list.data ?? []).map((c) => c.id));
+    return favorites.map((f) => f.id).filter((id) => !loaded.has(id));
+  }, [favorites, list.data]);
+  const favoriteCoins = useCoinsByIds(showFavorites && list.data ? missingFavoriteIds : []);
+
   const { scrollHandler, pull, refreshing, spacerStyle, start } = usePullToRefresh(() =>
     Promise.all([
       queryClient.refetchQueries({ queryKey: marketKeys.list() }),
       queryClient.refetchQueries({ queryKey: marketKeys.trending() }),
+      queryClient.refetchQueries({ queryKey: [...marketKeys.all, 'coins'] }),
     ]),
   );
 
   const coins = useMemo<MarketCoin[]>(() => {
     const all = list.data ?? [];
+    if (showFavorites) {
+      const byId = new Map([...all, ...(favoriteCoins.data ?? [])].map((c) => [c.id, c]));
+      return favorites.map((f) => byId.get(f.id)).filter((c): c is MarketCoin => !!c);
+    }
     if (!searching) return sortCoins(all, sort);
     const local = all.filter((c) => matchesCoin(c, query));
     // Remote results only belong to the query they were fetched for.
     const remote = debouncedQuery.trim() === query.trim() ? search.data : undefined;
     return mergeSearchResults(local, remote, query);
-  }, [list.data, searching, sort, query, debouncedQuery, search.data]);
+  }, [list.data, searching, sort, query, debouncedQuery, search.data, showFavorites, favorites, favoriteCoins.data]);
 
   const onPressCoin = useCallback((coin: MarketCoin) => openCoin(coin), []);
 
@@ -137,8 +153,11 @@ export function MarketView({ paddingTop, paddingBottom }: Props) {
 
   const remoteSearching = searching && (search.isFetching || debouncedQuery !== query);
 
+  const favoritesLoading =
+    showFavorites && missingFavoriteIds.length > 0 && favoriteCoins.isPending && !favoriteCoins.isError;
+
   let empty: ReactElement;
-  if (list.isPending && !searching) {
+  if ((list.isPending && !searching) || favoritesLoading) {
     empty = (
       <View style={styles.skeletons}>
         {Array.from({ length: 8 }, (_, i) => (
@@ -165,7 +184,11 @@ export function MarketView({ paddingTop, paddingBottom }: Props) {
       ? search.isError
         ? 'Não foi possível buscar agora. Tente novamente em instantes.'
         : `Nenhuma criptomoeda encontrada para “${query.trim()}”.`
-      : 'Nenhuma criptomoeda disponível no momento.';
+      : showFavorites
+        ? favorites.length === 0
+          ? 'Você ainda não tem favoritos. Toque no marcador de uma criptomoeda para salvá-la aqui.'
+          : 'Não foi possível carregar seus favoritos. Puxe para atualizar.'
+        : 'Nenhuma criptomoeda disponível no momento.';
     empty = (
       <Animated.View
         key={message}

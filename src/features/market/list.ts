@@ -2,10 +2,11 @@ import type { FilterChipOption } from '@/design-system';
 
 import type { MarketCoin } from './api/market';
 
-export type MarketSort = 'rank' | 'gainers' | 'losers' | 'volume';
+export type MarketSort = 'rank' | 'favorites' | 'gainers' | 'losers' | 'volume';
 
 export const MARKET_SORTS: readonly FilterChipOption<MarketSort>[] = [
   { value: 'rank', label: 'Ranking' },
+  { value: 'favorites', label: 'Favoritos' },
   { value: 'gainers', label: 'Maiores altas' },
   { value: 'losers', label: 'Maiores quedas' },
   { value: 'volume', label: 'Volume' },
@@ -24,6 +25,8 @@ function by(get: (c: MarketCoin) => number | null, direction: 1 | -1) {
 
 const COMPARATORS: Record<MarketSort, (a: MarketCoin, b: MarketCoin) => number> = {
   rank: by((c) => c.rank, 1),
+  // Favorites keep the order they were saved in (see MarketView).
+  favorites: () => 0,
   gainers: by((c) => c.change24h, -1),
   losers: by((c) => c.change24h, 1),
   volume: by((c) => c.volume24h, -1),

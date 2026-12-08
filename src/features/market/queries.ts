@@ -21,6 +21,7 @@ export const marketKeys = {
   list: () => [...marketKeys.all, 'list'] as const,
   trending: () => [...marketKeys.all, 'trending'] as const,
   search: (query: string) => [...marketKeys.all, 'search', query] as const,
+  coins: (ids: readonly string[]) => [...marketKeys.all, 'coins', [...ids].sort().join(',')] as const,
   coinMarket: (id: string) => [...marketKeys.all, 'coin', id, 'market'] as const,
   coinProfile: (id: string) => [...marketKeys.all, 'coin', id, 'profile'] as const,
   chart: (id: string, days: ChartPeriod) => [...marketKeys.all, 'chart', id, days] as const,
@@ -82,6 +83,18 @@ export function useTrendingCoins() {
     queryFn: ({ signal }) => getTrending(signal),
     staleTime: TRENDING_MS,
     refetchInterval: useLiveInterval(TRENDING_MS),
+  });
+}
+
+/** Market rows for specific coins (favorites outside the loaded top 100). */
+export function useCoinsByIds(ids: readonly string[]) {
+  return useQuery({
+    queryKey: marketKeys.coins(ids),
+    queryFn: ({ signal }) => getMarkets({ ids: [...ids], perPage: ids.length }, signal),
+    enabled: ids.length > 0,
+    staleTime: LIVE_MS / 2,
+    refetchInterval: useLiveInterval(LIVE_MS),
+    placeholderData: keepPreviousData,
   });
 }
 

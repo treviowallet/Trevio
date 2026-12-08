@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   BackButton,
+  Button,
   colors,
   duration,
   easing,
@@ -19,11 +20,13 @@ import {
   sizes,
   spacing,
   Text,
+  toast,
 } from '@/design-system';
 import { RefreshOrb } from '@/features/home/components/RefreshOrb';
 import { usePullToRefresh } from '@/features/home/hooks/usePullToRefresh';
 
 import type { ChartPeriod, PricePoint } from '../api/market';
+import { pixAssetFor, startPixPurchase } from '../buy';
 import { formatChartDate, formatPrice, NO_VALUE, trendOf } from '../format';
 import {
   marketKeys,
@@ -33,11 +36,14 @@ import {
   usePriceChart,
   useTokenSafety,
 } from '../queries';
+import { useIsFavorite, useWatchlist } from '../watchlist';
 import { ChangeIndicator } from './ChangeIndicator';
 import { CoinAvatar } from './CoinAvatar';
 import { DetailTabs, type DetailTab } from './DetailTabs';
 import { AboutTab } from './detail/AboutTab';
+import { BuySheet } from './detail/BuySheet';
 import { MarketTab } from './detail/MarketTab';
+import { PriceAlertSheet } from './detail/PriceAlertSheet';
 import { SafetyTab, scoreTone } from './detail/SafetyTab';
 import { MarketErrorState } from './MarketErrorState';
 import { PeriodSelector } from './PeriodSelector';
@@ -55,6 +61,9 @@ const PERIOD_LABEL: Record<ChartPeriod, string> = {
 
 const CHART_HEIGHT = scale(220);
 const HEADER_AVATAR = scale(24);
+const HEADER_ICON = scale(20);
+/** Fixed Comprar bar: button + its vertical padding. */
+const FOOTER_HEIGHT = sizes.control + spacing.sm * 2;
 
 type Props = {
   id: string;
@@ -74,6 +83,11 @@ export function CoinDetailView({ id, initial }: Props) {
   const [period, setPeriod] = useState<ChartPeriod>('1');
   const [tab, setTab] = useState<DetailTab>('market');
   const [scrub, setScrub] = useState<PricePoint | null>(null);
+  const [alertOpen, setAlertOpen] = useState(false);
+  const [buyOpen, setBuyOpen] = useState(false);
+  const favorite = useIsFavorite(id);
+  const toggleFavorite = useWatchlist((s) => s.toggleFavorite);
+  const hasAlerts = useWatchlist((s) => s.alerts.some((a) => a.coin.id === id));
 
   const market = useCoinMarket(id);
   const profile = useCoinProfile(id);
@@ -87,6 +101,18 @@ export function CoinDetailView({ id, initial }: Props) {
   const symbol = coin?.symbol ?? profile.data?.symbol ?? initial.symbol ?? '';
   const image = coin?.image ?? profile.data?.image ?? (initial.image || null);
   const pageUrl = profile.data?.pageUrl ?? `https://www.coingecko.com/pt/moedas/${id}`;
+  const coinRef = { id, name, symbol, image };
+
+  const onToggleFavorite = () => {
+    const added = toggleFavorite(coinRef);
+    toast.success(added ? ` salva nos favoritos` : ` removida dos favoritos`);
+  };
+
+  const onBuy = () => {
+    const asset = pixAssetFor(id);
+    if (asset) startPixPurchase(asset);
+    else setBuyOpen(true);
+  };
 
   const { scrollHandler, pull, refreshing, spacerStyle, start } = usePullToRefresh(() =>
     Promise.all([
@@ -142,7 +168,7 @@ export function CoinDetailView({ id, initial }: Props) {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.content,
-          { paddingTop: topPadding, paddingBottom: insets.bottom + spacing.xl },
+          { paddingTop: topPadding, paddingBottom: insets.bottom + FOOTER_HEIGHT + spacing.lg },
         ]}
         refreshControl={
           Platform.OS === 'android' ? (
@@ -177,6 +203,41 @@ export function CoinDetailView({ id, initial }: Props) {
               />
             </PressableScale>
           </View>
+          <PressableScale
+            pressedScale={0.92}
+            onPress={onToggleFavorite}
+            accessibilityRole="button"
+            accessibilityState={{ selected: favorite }}
+            accessibilityLabel={favorite ? 'Remover dos favoritos' : 'Salvar nos favoritos'}
+            style={styles.headerButton}
+          >
+            <Image
+              source={
+                favorite
+                  ? require('@/assets/icons/market/bookmark-simple-fill.svg')
+                  : require('@/assets/icons/market/bookmark-simple.svg')
+              }
+              tintColor={favorite ? colors.primary : colors.textAction}
+              style={styles.headerIcon}
+            />
+          </PressableScale>
+          <PressableScale
+            pressedScale={0.92}
+            onPress={() => setAlertOpen(true)}
+            accessibilityRole="button"
+            accessibilityLabel={hasAlerts ? 'Alertas de preço ativos' : 'Criar alerta de preço'}
+            style={styles.headerButton}
+          >
+            <Image
+              source={
+                hasAlerts
+                  ? require('@/assets/icons/market/bell-fill.svg')
+                  : require('@/assets/icons/market/bell.svg')
+              }
+              tintColor={hasAlerts ? colors.primary : colors.textAction}
+              style={styles.headerIcon}
+            />
+          </PressableScale>
         </View>
 
         <Animated.View style={spacerStyle} />
@@ -310,6 +371,18 @@ export function CoinDetailView({ id, initial }: Props) {
             ))}
         </Animated.View>
       </Animated.ScrollView>
+
+      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
+        <Button title={symbol ? `Comprar ${symbol}` : 'Comprar'} onPress={onBuy} />
+      </View>
+
+      <PriceAlertSheet
+        visible={alertOpen}
+        onClose={() => setAlertOpen(false)}
+        coin={coinRef}
+        price={livePrice}
+      />
+      <BuySheet visible={buyOpen} onClose={() => setBuyOpen(false)} symbol={symbol} />
     </View>
   );
 }
@@ -362,6 +435,30 @@ const styles = StyleSheet.create({
   identityIcon: {
     width: scale(16),
     height: scale(16),
+  },
+  headerButton: {
+    width: sizes.minHitTarget,
+    height: sizes.minHitTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.divider,
+    borderRadius: radius.md,
+    borderCurve: 'continuous',
+  },
+  headerIcon: {
+    width: HEADER_ICON,
+    height: HEADER_ICON,
+  },
+  footer: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingTop: spacing.sm,
+    paddingHorizontal: screenGutter,
+    backgroundColor: colors.canvas,
   },
   priceRow: {
     flexDirection: 'row',
