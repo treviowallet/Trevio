@@ -29,7 +29,7 @@ import {
 type TabConfig = { label: string; icon: ImageSource; iconSize: number };
 
 /** Route name → tab presentation, in Figma menu-bar order. */
-const TAB_ORDER = ['index', 'cards', 'transactions', 'spending'] as const;
+const TAB_ORDER = ['index', 'cards', 'transactions', 'market'] as const;
 type TabName = (typeof TAB_ORDER)[number];
 
 const TABS: Record<TabName, TabConfig> = {
@@ -44,9 +44,9 @@ const TABS: Record<TabName, TabConfig> = {
     icon: require('@/assets/icons/home/receipt.svg'),
     iconSize: scale(24),
   },
-  spending: {
-    label: 'Gastos',
-    icon: require('@/assets/icons/home/chart-donut.svg'),
+  market: {
+    label: 'Mercado',
+    icon: require('@/assets/icons/home/globe.svg'),
     iconSize: scale(24),
   },
 };
@@ -95,7 +95,7 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
     index: scale(34),
     cards: scale(46),
     transactions: scale(70),
-    spending: scale(40),
+    market: scale(50),
   });
 
   // Fixed set of tabs → one progress value each (0 inactive … 1 active).

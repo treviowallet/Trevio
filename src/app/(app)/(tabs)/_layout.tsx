@@ -22,7 +22,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" />
       <Tabs.Screen name="cards" />
       <Tabs.Screen name="transactions" />
-      <Tabs.Screen name="spending" />
+      <Tabs.Screen name="market" />
     </Tabs>
   );
 }
