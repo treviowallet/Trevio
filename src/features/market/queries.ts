@@ -9,6 +9,7 @@ import {
   getCoinProfile,
   getMarkets,
   getPriceChart,
+  getStocks,
   getTokenSafety,
   getTrending,
   searchCoins,
@@ -19,6 +20,7 @@ import {
 export const marketKeys = {
   all: ['market'] as const,
   list: () => [...marketKeys.all, 'list'] as const,
+  stocks: () => [...marketKeys.all, 'stocks'] as const,
   trending: () => [...marketKeys.all, 'trending'] as const,
   search: (query: string) => [...marketKeys.all, 'search', query] as const,
   coins: (ids: readonly string[]) => [...marketKeys.all, 'coins', [...ids].sort().join(',')] as const,
@@ -72,6 +74,16 @@ export function useMarketList() {
   return useQuery({
     queryKey: marketKeys.list(),
     queryFn: ({ signal }) => getMarkets({ perPage: 100 }, signal),
+    staleTime: LIVE_MS / 2,
+    refetchInterval: useLiveInterval(LIVE_MS),
+  });
+}
+
+/** The curated world stocks (tokenized), refreshed like the crypto list. */
+export function useStockList() {
+  return useQuery({
+    queryKey: marketKeys.stocks(),
+    queryFn: ({ signal }) => getStocks(signal),
     staleTime: LIVE_MS / 2,
     refetchInterval: useLiveInterval(LIVE_MS),
   });

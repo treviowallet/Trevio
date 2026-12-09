@@ -40,6 +40,7 @@ import {
   useCoinSearch,
   useCoinsByIds,
   useMarketList,
+  useStockList,
   useTrendingCoins,
 } from '../queries';
 import { useWatchlist } from '../watchlist';
@@ -62,51 +63,60 @@ type Props = {
 };
 
 /**
- * Figma "Mercado": search + coin rows, plus the coins trending on CoinGecko
- * and the top 100 by market cap, re-sortable.
+ * Figma "Mercado", titled "Explorar": search + rows, plus the coins trending on
+ * CoinGecko, the crypto top 100 and the main world stocks (tokenized), re-sortable.
  * Live CoinGecko data refreshes every minute while the tab is open; pull down
  * to refresh now (same orb, sound and haptics as the Home).
  */
 export function MarketView({ paddingTop, paddingBottom }: Props) {
   const queryClient = useQueryClient();
   const list = useMarketList();
+  const stocks = useStockList();
   const trending = useTrendingCoins();
 
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<MarketSort>('rank');
   const searching = query.trim().length > 0;
+  const showStocks = sort === 'stocks' && !searching;
   const debouncedQuery = useDebouncedValue(query, SEARCH_DEBOUNCE_MS);
   const search = useCoinSearch(searching ? debouncedQuery : '');
 
-  // Favorites: rows come from the top 100 when there, the rest by id.
+  // Crypto and stocks together: what search and the cross-asset sorts look at.
+  const allAssets = useMemo(
+    () => [...(list.data ?? []), ...(stocks.data ?? [])],
+    [list.data, stocks.data],
+  );
+
+  // Favorites: rows come from the loaded lists when there, the rest by id.
   const favorites = useWatchlist((s) => s.favorites);
   const showFavorites = sort === 'favorites' && !searching;
   const missingFavoriteIds = useMemo(() => {
-    const loaded = new Set((list.data ?? []).map((c) => c.id));
+    const loaded = new Set(allAssets.map((c) => c.id));
     return favorites.map((f) => f.id).filter((id) => !loaded.has(id));
-  }, [favorites, list.data]);
+  }, [favorites, allAssets]);
   const favoriteCoins = useCoinsByIds(showFavorites && list.data ? missingFavoriteIds : []);
 
   const { scrollHandler, pull, refreshing, spacerStyle, start } = usePullToRefresh(() =>
     Promise.all([
       queryClient.refetchQueries({ queryKey: marketKeys.list() }),
+      queryClient.refetchQueries({ queryKey: marketKeys.stocks() }),
       queryClient.refetchQueries({ queryKey: marketKeys.trending() }),
       queryClient.refetchQueries({ queryKey: [...marketKeys.all, 'coins'] }),
     ]),
   );
 
   const coins = useMemo<MarketCoin[]>(() => {
-    const all = list.data ?? [];
     if (showFavorites) {
-      const byId = new Map([...all, ...(favoriteCoins.data ?? [])].map((c) => [c.id, c]));
+      const byId = new Map([...allAssets, ...(favoriteCoins.data ?? [])].map((c) => [c.id, c]));
       return favorites.map((f) => byId.get(f.id)).filter((c): c is MarketCoin => !!c);
     }
-    if (!searching) return sortCoins(all, sort);
-    const local = all.filter((c) => matchesCoin(c, query));
+    if (showStocks) return stocks.data ?? [];
+    if (!searching) return sortCoins(sort === 'rank' ? (list.data ?? []) : allAssets, sort);
+    const local = allAssets.filter((c) => matchesCoin(c, query));
     // Remote results only belong to the query they were fetched for.
     const remote = debouncedQuery.trim() === query.trim() ? search.data : undefined;
     return mergeSearchResults(local, remote, query);
-  }, [list.data, searching, sort, query, debouncedQuery, search.data, showFavorites, favorites, favoriteCoins.data]);
+  }, [list.data, stocks.data, allAssets, searching, sort, query, debouncedQuery, search.data, showFavorites, showStocks, favorites, favoriteCoins.data]);
 
   const onPressCoin = useCallback((coin: MarketCoin) => openCoin(coin), []);
 
@@ -117,8 +127,8 @@ export function MarketView({ paddingTop, paddingBottom }: Props) {
         <SearchField
           value={query}
           onChangeText={setQuery}
-          placeholder="Buscar criptomoedas..."
-          accessibilityLabel="Buscar criptomoedas por nome ou ticker"
+          placeholder="Buscar criptomoedas e ações..."
+          accessibilityLabel="Buscar criptomoedas e ações por nome ou ticker"
           autoCapitalize="none"
         />
 
@@ -127,13 +137,13 @@ export function MarketView({ paddingTop, paddingBottom }: Props) {
             <TrendingStrip coins={trending.isError ? undefined : trending.data} onPress={openCoin} />
             <View style={styles.listHeader}>
               <Text variant="sectionTitle" accessibilityRole="header">
-                Criptomoedas
+                Explorar
               </Text>
               <FilterChips
                 options={MARKET_SORTS}
                 value={sort}
                 onChange={setSort}
-                accessibilityLabel="Ordenar criptomoedas"
+                accessibilityLabel="Filtrar e ordenar"
               />
             </View>
           </>
@@ -148,7 +158,9 @@ export function MarketView({ paddingTop, paddingBottom }: Props) {
     showFavorites && missingFavoriteIds.length > 0 && favoriteCoins.isPending && !favoriteCoins.isError;
 
   let empty: ReactElement;
-  if ((list.isPending && !searching) || favoritesLoading) {
+  const stocksLoading = showStocks && stocks.isPending;
+
+  if ((list.isPending && !searching && !showStocks) || favoritesLoading || stocksLoading) {
     empty = (
       <View style={styles.skeletons}>
         {Array.from({ length: 8 }, (_, i) => (
@@ -156,7 +168,15 @@ export function MarketView({ paddingTop, paddingBottom }: Props) {
         ))}
       </View>
     );
-  } else if (list.isError && !list.data && !searching) {
+  } else if (showStocks && stocks.isError && !stocks.data) {
+    empty = (
+      <MarketErrorState
+        error={stocks.error}
+        retrying={stocks.isFetching}
+        onRetry={() => void stocks.refetch()}
+      />
+    );
+  } else if (list.isError && !list.data && !searching && !showStocks) {
     empty = (
       <MarketErrorState
         error={list.error}
@@ -174,12 +194,14 @@ export function MarketView({ paddingTop, paddingBottom }: Props) {
     const message = searching
       ? search.isError
         ? 'Não foi possível buscar agora. Tente novamente em instantes.'
-        : `Nenhuma criptomoeda encontrada para “${query.trim()}”.`
+        : `Nada encontrado para “${query.trim()}”.`
       : showFavorites
         ? favorites.length === 0
-          ? 'Você ainda não tem favoritos. Toque no marcador de uma criptomoeda para salvá-la aqui.'
+          ? 'Você ainda não tem favoritos. Toque no marcador de uma criptomoeda ou ação para salvá-la aqui.'
           : 'Não foi possível carregar seus favoritos. Puxe para atualizar.'
-        : 'Nenhuma criptomoeda disponível no momento.';
+        : showStocks
+          ? 'Nenhuma ação disponível no momento.'
+          : 'Nenhuma criptomoeda disponível no momento.';
     empty = (
       <Animated.View
         key={message}

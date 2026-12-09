@@ -182,11 +182,54 @@ const numStr = (v: string | null | undefined) => (v == null ? null : num(Number(
 const firstUrl = (urls?: (string | null | undefined)[]) =>
   urls?.map((u) => u?.trim()).find((u): u is string => !!u && /^https?:\/\//.test(u)) ?? null;
 
+/**
+ * World stocks, as Backed xStocks: tokens on Solana backed 1:1 by the share,
+ * priced by CoinGecko like any coin. Curated, in display order — the token's
+ * own market cap says nothing about the company's size.
+ */
+export const STOCK_IDS = [
+  'anthropic-xstock',
+  'apple-xstock',
+  'tesla-xstock',
+  'nvidia-xstock',
+  'microsoft-xstock',
+  'alphabet-xstock',
+  'amazon-xstock',
+  'meta-xstock',
+  'spacex-xstocks',
+  'broadcom-xstock',
+  'tsmc-xstock',
+  'berkshire-hathaway-xstock',
+  'eli-lilly-xstock',
+  'jpmorgan-chase-xstock',
+  'netflix-xstock',
+  'oracle-xstock',
+  'amd-xstock',
+  'palantir-xstock',
+  'coinbase-xstock',
+  'circle-xstock',
+  'robinhood-xstock',
+  'coca-cola-xstock',
+  'mcdonald-s-xstock',
+] as const;
+
+const isStockId = (id: string) => /-xstocks?$/.test(id);
+
+/** "Apple xStock" / "aaplx" → "Apple" / "AAPL": people know the company, not the wrapper. */
+function displayName(id: string, name: string): string {
+  return isStockId(id) ? name.replace(/\s*xStocks?$/i, '') : name;
+}
+
+function displaySymbol(id: string, symbol: string): string {
+  const upper = symbol.toUpperCase();
+  return isStockId(id) ? upper.replace(/X$/, '') : upper;
+}
+
 function toMarketCoin(raw: RawMarket): MarketCoin {
   return {
     id: raw.id,
-    name: raw.name,
-    symbol: raw.symbol.toUpperCase(),
+    name: displayName(raw.id, raw.name),
+    symbol: displaySymbol(raw.id, raw.symbol),
     image: raw.image ?? null,
     rank: num(raw.market_cap_rank),
     price: num(raw.current_price),
@@ -236,6 +279,13 @@ export async function getMarkets(
   return raw.map(toMarketCoin);
 }
 
+/** The curated world stocks, in `STOCK_IDS` order. */
+export async function getStocks(signal?: AbortSignal): Promise<MarketCoin[]> {
+  const markets = await getMarkets({ ids: [...STOCK_IDS], perPage: STOCK_IDS.length }, signal);
+  const byId = new Map(markets.map((m) => [m.id, m]));
+  return STOCK_IDS.map((id) => byId.get(id)).filter((m): m is MarketCoin => !!m);
+}
+
 /** Live figures of one coin — ~1 KB, cheap enough to poll every minute. */
 export async function getCoinMarket(id: string, signal?: AbortSignal): Promise<CoinMarket | null> {
   const [raw] = await cgGet<RawMarket[]>('/coins/markets', { vs_currency: VS, ids: id }, signal);
@@ -280,8 +330,8 @@ export async function getCoinProfile(id: string, signal?: AbortSignal): Promise<
 
   return {
     id: raw.id,
-    name: raw.name,
-    symbol: raw.symbol.toUpperCase(),
+    name: displayName(raw.id, raw.name),
+    symbol: displaySymbol(raw.id, raw.symbol),
     image: raw.image?.large ?? raw.image?.small ?? null,
     description: plainText(raw.description?.pt) ?? plainText(raw.description?.en),
     sentimentUp: num(raw.sentiment_votes_up_percentage),
@@ -338,8 +388,8 @@ export async function getTrending(signal?: AbortSignal): Promise<TrendingCoin[]>
   const raw = await cgGet<RawTrending>('/search/trending', undefined, signal);
   return raw.coins.map(({ item }) => ({
     id: item.id,
-    name: item.name,
-    symbol: item.symbol.toUpperCase(),
+    name: displayName(item.id, item.name),
+    symbol: displaySymbol(item.id, item.symbol),
     image: item.large ?? item.thumb ?? null,
     rank: num(item.market_cap_rank),
     change24h: num(item.data?.price_change_percentage_24h?.[VS]),

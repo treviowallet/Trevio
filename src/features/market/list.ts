@@ -2,10 +2,15 @@ import type { FilterChipOption } from '@/design-system';
 
 import type { MarketCoin } from './api/market';
 
-export type MarketSort = 'rank' | 'favorites' | 'gainers' | 'losers' | 'volume';
+/**
+ * "rank" is the crypto top 100; "stocks" the curated world stocks in their
+ * own order; gainers, losers and volume sort crypto and stocks together.
+ */
+export type MarketSort = 'rank' | 'stocks' | 'favorites' | 'gainers' | 'losers' | 'volume';
 
 export const MARKET_SORTS: readonly FilterChipOption<MarketSort>[] = [
-  { value: 'rank', label: 'Ranking' },
+  { value: 'rank', label: 'Cripto' },
+  { value: 'stocks', label: 'Ações' },
   { value: 'favorites', label: 'Favoritos' },
   { value: 'gainers', label: 'Maiores altas' },
   { value: 'losers', label: 'Maiores quedas' },
@@ -25,6 +30,8 @@ function by(get: (c: MarketCoin) => number | null, direction: 1 | -1) {
 
 const COMPARATORS: Record<MarketSort, (a: MarketCoin, b: MarketCoin) => number> = {
   rank: by((c) => c.rank, 1),
+  // Stocks keep their curated order (see STOCK_IDS).
+  stocks: () => 0,
   // Favorites keep the order they were saved in (see MarketView).
   favorites: () => 0,
   gainers: by((c) => c.change24h, -1),
