@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { colors, PressableScale, radius, scale, spacing, Text } from '@/design-system';
 
 import type { MarketCoin } from '../api/market';
-import { formatCompactUsd, formatPrice } from '../format';
+import { formatPrice } from '../format';
 import { ChangeIndicator } from './ChangeIndicator';
 import { CoinAvatar } from './CoinAvatar';
 
@@ -17,18 +17,17 @@ const ICON = scale(40);
 
 /**
  * Figma Mercado row (same card as "Transaction"): logo, name + ticker, price
- * + 24h change. The ticker line also carries the market cap.
+ * + 24h change.
  */
 export const CoinRow = memo(function CoinRow({ coin, onPress }: Props) {
   const price = formatPrice(coin.price);
-  const marketCap = coin.marketCap !== null ? formatCompactUsd(coin.marketCap) : null;
 
   return (
     <PressableScale
       haptic={false}
       pressedScale={0.98}
       onPress={() => onPress(coin)}
-      accessibilityLabel={`${coin.name}, ${price}${marketCap ? `, capitalização ${marketCap}` : ''}`}
+      accessibilityLabel={`${coin.name}, ${price}`}
       accessibilityHint="Abre os detalhes da criptomoeda"
       style={styles.row}
     >
@@ -39,7 +38,7 @@ export const CoinRow = memo(function CoinRow({ coin, onPress }: Props) {
             {coin.name}
           </Text>
           <Text variant="caption" color="textRowSecondary" numberOfLines={1}>
-            {marketCap ? `${coin.symbol} · ${marketCap}` : coin.symbol}
+            {coin.symbol}
           </Text>
         </View>
       </View>
