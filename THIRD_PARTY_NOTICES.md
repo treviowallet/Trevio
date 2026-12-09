@@ -25,3 +25,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Company logos
+
+The company logos in `assets/images/stocks/` are trademarks of their respective owners. They are shown only to identify each company's stock in the Mercado list, and no affiliation with or endorsement by those companies is implied. They are not covered by Trevio's license.

@@ -32,7 +32,7 @@ export const CoinRow = memo(function CoinRow({ coin, onPress }: Props) {
       style={styles.row}
     >
       <View style={styles.left}>
-        <CoinAvatar uri={coin.image} symbol={coin.symbol} size={ICON} />
+        <CoinAvatar id={coin.id} uri={coin.image} symbol={coin.symbol} size={ICON} />
         <View style={styles.texts}>
           <Text variant="label" color="textStrong" numberOfLines={1}>
             {coin.name}

@@ -4,12 +4,39 @@ import { StyleSheet, View } from 'react-native';
 
 import { colors, Text } from '@/design-system';
 
-type Props = { uri: string | null; symbol: string; size: number };
+import { stockLogo } from '../stockLogos';
 
-/** Coin logo from CoinGecko, round; falls back to the ticker's first letter. */
-export function CoinAvatar({ uri, symbol, size }: Props) {
+type Props = {
+  uri: string | null;
+  symbol: string;
+  size: number;
+  /** CoinGecko id: stocks use the bundled official logo instead of `uri`. */
+  id?: string;
+};
+
+/**
+ * Asset logo, round. Stocks show the company's official mark on its tile;
+ * coins use the CoinGecko logo and fall back to the ticker's first letter.
+ */
+export function CoinAvatar({ uri, symbol, size, id }: Props) {
   const [failed, setFailed] = useState(false);
   const shape = { width: size, height: size, borderRadius: size / 2 };
+  const logo = stockLogo(id);
+
+  if (logo) {
+    const mark = size * (1 - logo.inset * 2);
+    return (
+      <View style={[styles.tile, shape, { backgroundColor: logo.background }]}>
+        <Image
+          source={logo.source}
+          style={{ width: mark, height: mark }}
+          contentFit={logo.inset === 0 ? 'cover' : 'contain'}
+          tintColor={logo.tint}
+          accessibilityIgnoresInvertColors
+        />
+      </View>
+    );
+  }
 
   if (!uri || failed) {
     return (
@@ -35,6 +62,13 @@ export function CoinAvatar({ uri, symbol, size }: Props) {
 }
 
 const styles = StyleSheet.create({
+  tile: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.divider,
+  },
   fallback: {
     alignItems: 'center',
     justifyContent: 'center',

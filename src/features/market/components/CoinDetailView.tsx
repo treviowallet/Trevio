@@ -180,7 +180,7 @@ export function CoinDetailView({ id, initial }: Props) {
         <View style={styles.topBar}>
           <BackButton />
           <View style={styles.identity}>
-            <CoinAvatar uri={image} symbol={symbol || '?'} size={HEADER_AVATAR} />
+            <CoinAvatar id={id} uri={image} symbol={symbol || '?'} size={HEADER_AVATAR} />
             <Text variant="label" color="textStrong" accessibilityRole="header">
               {symbol}
             </Text>

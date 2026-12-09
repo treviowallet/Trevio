@@ -43,7 +43,7 @@ export function TrendingStrip({ coins, onPress }: Props) {
                 accessibilityLabel={`${coin.name}, em alta`}
                 style={styles.pill}
               >
-                <CoinAvatar uri={coin.image} symbol={coin.symbol} size={AVATAR} />
+                <CoinAvatar id={coin.id} uri={coin.image} symbol={coin.symbol} size={AVATAR} />
                 <Text variant="label" color="textStrong">
                   {coin.symbol}
                 </Text>
