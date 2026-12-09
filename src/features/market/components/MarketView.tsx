@@ -27,7 +27,6 @@ import { usePullToRefresh } from '@/features/home/hooks/usePullToRefresh';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 
 import type { MarketCoin } from '../api/market';
-import { formatTime } from '../format';
 import {
   MARKET_SORTS,
   matchesCoin,
@@ -127,17 +126,9 @@ export function MarketView({ paddingTop, paddingBottom }: Props) {
           <>
             <TrendingStrip coins={trending.isError ? undefined : trending.data} onPress={openCoin} />
             <View style={styles.listHeader}>
-              <View style={styles.listTitle}>
-                <Text variant="sectionTitle" accessibilityRole="header">
-                  Criptomoedas
-                </Text>
-                {list.data && (
-                  <Text variant="caption" color="textRowSecondary">
-                    {list.isError ? 'Sem atualização desde ' : 'Atualizado às '}
-                    {formatTime(list.dataUpdatedAt)}
-                  </Text>
-                )}
-              </View>
+              <Text variant="sectionTitle" accessibilityRole="header">
+                Criptomoedas
+              </Text>
               <FilterChips
                 options={MARKET_SORTS}
                 value={sort}
@@ -268,12 +259,6 @@ const styles = StyleSheet.create({
   listHeader: {
     gap: spacing.sm,
     marginTop: spacing.xs,
-  },
-  listTitle: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-    gap: spacing.xs,
   },
   separator: {
     height: spacing.xs,

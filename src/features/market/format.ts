@@ -117,11 +117,6 @@ const dayMonthYear = new Intl.DateTimeFormat('pt-BR', {
 /** "12 de mar. de 2024" → "12 mar 2024" */
 const tidy = (s: string) => s.replace(/\./g, '').replace(/ de /g, ' ');
 
-/** "14:32" */
-export function formatTime(ms: number): string {
-  return timeFormat.format(ms);
-}
-
 /** Chart cursor label: time within 1 day, date (+ time up to 90 days) beyond. */
 export function formatChartDate(ms: number, days: string): string {
   if (days === '1') return timeFormat.format(ms);
