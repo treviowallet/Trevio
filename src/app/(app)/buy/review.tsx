@@ -38,7 +38,7 @@ export default function BuyReviewScreen() {
       scrollable
       footer={
         <View style={styles.footer}>
-          <Button title="Confirmar compra" onPress={() => router.replace('/buy/processing')} />
+          <Button title="Confirmar compra" onPress={() => router.push('/buy/pin')} />
           <Text variant="micro" color="textLegal" style={styles.center}>
             Ao confirmar, você concorda com os termos da transação
           </Text>
