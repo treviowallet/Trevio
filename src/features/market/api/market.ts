@@ -430,3 +430,17 @@ export async function getPriceChart(
     (p): p is PricePoint => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]),
   );
 }
+
+/** Price of one coin in each Trevio account currency (for buying with a balance). */
+export type BuyPrices = { USD: number | null; EUR: number | null; BRL: number | null };
+
+/** `/simple/price` in dollars, euros and reais — tiny, safe to poll while buying. */
+export async function getBuyPrices(id: string, signal?: AbortSignal): Promise<BuyPrices> {
+  const raw = await cgGet<Record<string, { usd?: number; eur?: number; brl?: number } | undefined>>(
+    '/simple/price',
+    { ids: id, vs_currencies: 'usd,eur,brl' },
+    signal,
+  );
+  const p = raw[id];
+  return { USD: num(p?.usd), EUR: num(p?.eur), BRL: num(p?.brl) };
+}

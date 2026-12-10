@@ -28,6 +28,7 @@ import { usePullToRefresh } from '@/features/home/hooks/usePullToRefresh';
 import type { ChartPeriod, PricePoint } from '../api/market';
 import { pixAssetFor, startPixPurchase } from '../buy';
 import { formatChartDate, formatPrice, NO_VALUE, trendOf } from '../format';
+import { startCoinPurchase } from '../purchase';
 import {
   marketKeys,
   useAssetPlatforms,
@@ -41,7 +42,6 @@ import { ChangeIndicator } from './ChangeIndicator';
 import { CoinAvatar } from './CoinAvatar';
 import { DetailTabs, type DetailTab } from './DetailTabs';
 import { AboutTab } from './detail/AboutTab';
-import { BuySheet } from './detail/BuySheet';
 import { MarketTab } from './detail/MarketTab';
 import { PriceAlertSheet } from './detail/PriceAlertSheet';
 import { SafetyTab, scoreTone } from './detail/SafetyTab';
@@ -88,7 +88,6 @@ export function CoinDetailView({ id, initial }: Props) {
   const [tab, setTab] = useState<DetailTab>('market');
   const [scrub, setScrub] = useState<PricePoint | null>(null);
   const [alertOpen, setAlertOpen] = useState(false);
-  const [buyOpen, setBuyOpen] = useState(false);
   const favorite = useIsFavorite(id);
   const toggleFavorite = useWatchlist((s) => s.toggleFavorite);
   const hasAlerts = useWatchlist((s) => s.alerts.some((a) => a.coin.id === id));
@@ -115,7 +114,7 @@ export function CoinDetailView({ id, initial }: Props) {
   const onBuy = () => {
     const asset = pixAssetFor(id);
     if (asset) startPixPurchase(asset);
-    else setBuyOpen(true);
+    else startCoinPurchase(coinRef);
   };
 
   const { scrollHandler, pull, refreshing, spacerStyle, start } = usePullToRefresh(() =>
@@ -385,7 +384,6 @@ export function CoinDetailView({ id, initial }: Props) {
         coin={coinRef}
         price={livePrice}
       />
-      <BuySheet visible={buyOpen} onClose={() => setBuyOpen(false)} symbol={symbol} />
     </View>
   );
 }

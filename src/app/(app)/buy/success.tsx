@@ -1,0 +1,143 @@
+import { Image } from 'expo-image';
+import { router, Stack } from 'expo-router';
+import { useEffect } from 'react';
+import { StyleSheet, View } from 'react-native';
+import Animated, { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import {
+  Button,
+  colors,
+  duration,
+  easing,
+  scale,
+  screenGutter,
+  spacing,
+  Text,
+} from '@/design-system';
+import { getAccount } from '@/features/accounts/currencies';
+import { centsToDecimal } from '@/features/deposit/math';
+import {
+  formatCoinPrice,
+  formatUnits,
+  unitsFor,
+  useCoinPurchase,
+} from '@/features/market/purchase';
+import { ReviewRow } from '@/features/send/components/ReviewRow';
+import { useTransactionDetails } from '@/features/transactions/details';
+import { formatCurrency } from '@/lib/money/format';
+import { playUiSound } from '@/lib/sound/uiSounds';
+
+/** Purchase done (same layout as the send flow's success). */
+export default function BuySuccessScreen() {
+  const insets = useSafeAreaInsets();
+  const reducedMotion = useReducedMotion();
+  const coin = useCoinPurchase((s) => s.coin);
+  const source = useCoinPurchase((s) => s.source);
+  const payCents = useCoinPurchase((s) => s.payCents);
+  const price = useCoinPurchase((s) => s.price);
+  const result = useCoinPurchase((s) => s.result);
+  const showDetails = useTransactionDetails((s) => s.show);
+
+  // The same short, quiet "done" sound as a finished refresh.
+  useEffect(() => {
+    playUiSound('refreshDone');
+  }, []);
+
+  if (!coin) return null;
+  const symbol = coin.symbol.toUpperCase();
+
+  const enter = (delay: number) =>
+    reducedMotion ? undefined : FadeInDown.delay(delay).duration(duration.slow).easing(easing.out);
+
+  return (
+    <View
+      style={[
+        styles.screen,
+        { paddingTop: insets.top + scale(60), paddingBottom: Math.max(insets.bottom, spacing.lg) },
+      ]}
+    >
+      {/* Done: no swipe back into processing. */}
+      <Stack.Screen options={{ gestureEnabled: false }} />
+
+      <View style={styles.content}>
+        <Animated.View
+          entering={reducedMotion ? undefined : FadeIn.duration(duration.slow).easing(easing.out)}
+        >
+          <Image
+            source={require('@/assets/images/send-success.svg')}
+            style={styles.illustration}
+            accessibilityIgnoresInvertColors
+          />
+        </Animated.View>
+
+        <Animated.View entering={enter(120)} style={styles.section}>
+          <Text variant="title2" accessibilityRole="header">
+            Compra realizada!
+          </Text>
+          <View style={styles.rows}>
+            <ReviewRow
+              label="Você pagou"
+              value={formatCurrency(centsToDecimal(payCents), source)}
+              icon={getAccount(source).flag}
+            />
+            <ReviewRow
+              label="Você recebeu"
+              value={formatUnits(unitsFor(payCents, price), symbol)}
+              icon={coin.image ? { uri: coin.image } : undefined}
+            />
+            <ReviewRow label="Cotação" value={`1 ${symbol} = ${formatCoinPrice(price, source)}`} />
+          </View>
+        </Animated.View>
+      </View>
+
+      <Animated.View entering={enter(240)} style={styles.actions}>
+        <Button
+          title="Ver comprovante"
+          disabled={!result}
+          onPress={() => result && showDetails(result)}
+          icon={
+            <Image
+              source={require('@/assets/icons/send/receipt-white.svg')}
+              style={styles.buttonIcon}
+            />
+          }
+        />
+        <Button
+          title="Voltar ao Mercado"
+          variant="secondary"
+          onPress={() => router.dismissTo('/market')}
+        />
+      </Animated.View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    justifyContent: 'space-between',
+    paddingHorizontal: screenGutter,
+    backgroundColor: colors.background,
+  },
+  content: {
+    gap: spacing.lg,
+  },
+  illustration: {
+    width: scale(157),
+    height: scale(137),
+  },
+  section: {
+    gap: spacing.md,
+  },
+  rows: {
+    gap: spacing.xs,
+  },
+  actions: {
+    gap: spacing.sm,
+  },
+  buttonIcon: {
+    width: scale(20),
+    height: scale(20),
+  },
+});

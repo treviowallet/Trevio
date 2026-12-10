@@ -5,6 +5,7 @@ import { AppState } from 'react-native';
 
 import {
   getAssetPlatforms,
+  getBuyPrices,
   getCoinMarket,
   getCoinProfile,
   getMarkets,
@@ -26,6 +27,7 @@ export const marketKeys = {
   coins: (ids: readonly string[]) => [...marketKeys.all, 'coins', [...ids].sort().join(',')] as const,
   coinMarket: (id: string) => [...marketKeys.all, 'coin', id, 'market'] as const,
   coinProfile: (id: string) => [...marketKeys.all, 'coin', id, 'profile'] as const,
+  buyPrices: (id: string) => [...marketKeys.all, 'coin', id, 'buy-prices'] as const,
   chart: (id: string, days: ChartPeriod) => [...marketKeys.all, 'chart', id, days] as const,
   platforms: () => [...marketKeys.all, 'platforms'] as const,
   safety: (network: string, address: string) =>
@@ -127,6 +129,17 @@ export function useCoinMarket(id: string) {
   return useQuery({
     queryKey: marketKeys.coinMarket(id),
     queryFn: ({ signal }) => getCoinMarket(id, signal),
+    staleTime: LIVE_MS / 2,
+    refetchInterval: useLiveInterval(LIVE_MS),
+  });
+}
+
+/** Live price in USD / EUR / BRL while the user types a purchase. */
+export function useBuyPrices(id: string) {
+  return useQuery({
+    queryKey: marketKeys.buyPrices(id),
+    queryFn: ({ signal }) => getBuyPrices(id, signal),
+    enabled: !!id,
     staleTime: LIVE_MS / 2,
     refetchInterval: useLiveInterval(LIVE_MS),
   });
