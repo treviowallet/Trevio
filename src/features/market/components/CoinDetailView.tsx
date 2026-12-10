@@ -268,47 +268,25 @@ export function CoinDetailView({ id, initial }: Props) {
             </View>
 
             {/* Chart */}
-            <View>
-              <View style={[styles.chart, chart.isPlaceholderData && styles.chartStale]}>
-                {chart.isError && points.length === 0 ? (
-                  <MarketErrorState
-                    compact
-                    error={chart.error}
-                    retrying={chart.isFetching}
-                    onRetry={() => void chart.refetch()}
-                  />
-                ) : points.length > 1 ? (
-                  <PriceChart points={points} color={lineColor} height={CHART_HEIGHT} onScrub={setScrub} />
-                ) : chart.isPending ? (
-                  <SkeletonBlock width="100%" height={CHART_HEIGHT} />
-                ) : (
-                  <View style={styles.chartEmpty}>
-                    <Text variant="body" color="textTertiary">
-                      Sem histórico para este período.
-                    </Text>
-                  </View>
-                )}
-              </View>
-
-              {/* CoinGecko attribution (brand guide: official lockup, linked to coingecko.com) */}
-              <PressableScale
-                haptic={false}
-                pressedScale={0.96}
-                hitSlop={spacing.xs}
-                onPress={() => void WebBrowser.openBrowserAsync(pageUrl)}
-                accessibilityRole="link"
-                accessibilityLabel={`Dados fornecidos pela CoinGecko. Ver ${name} na CoinGecko`}
-                style={styles.attribution}
-              >
-                <Text variant="micro" color="textRowSecondary">
-                  Dados por
-                </Text>
-                <Image
-                  source={require('@/assets/images/coingecko-lockup.svg')}
-                  contentFit="contain"
-                  style={styles.attributionLogo}
+            <View style={[styles.chart, chart.isPlaceholderData && styles.chartStale]}>
+              {chart.isError && points.length === 0 ? (
+                <MarketErrorState
+                  compact
+                  error={chart.error}
+                  retrying={chart.isFetching}
+                  onRetry={() => void chart.refetch()}
                 />
-              </PressableScale>
+              ) : points.length > 1 ? (
+                <PriceChart points={points} color={lineColor} height={CHART_HEIGHT} onScrub={setScrub} />
+              ) : chart.isPending ? (
+                <SkeletonBlock width="100%" height={CHART_HEIGHT} />
+              ) : (
+                <View style={styles.chartEmpty}>
+                  <Text variant="body" color="textTertiary">
+                    Sem histórico para este período.
+                  </Text>
+                </View>
+              )}
             </View>
 
             <PeriodSelector
@@ -318,6 +296,23 @@ export function CoinDetailView({ id, initial }: Props) {
                 setPeriod(p);
               }}
             />
+
+            {/* CoinGecko attribution (brand guide: official lockup, linked to coingecko.com) */}
+            <PressableScale
+              haptic={false}
+              pressedScale={0.96}
+              hitSlop={spacing.xs}
+              onPress={() => void WebBrowser.openBrowserAsync(pageUrl)}
+              accessibilityRole="link"
+              accessibilityLabel={`Dados fornecidos pela CoinGecko. Ver ${name} na CoinGecko`}
+              style={styles.attribution}
+            >
+              <Image
+                source={require('@/assets/images/coingecko-lockup.svg')}
+                contentFit="contain"
+                style={styles.attributionLogo}
+              />
+            </PressableScale>
           </View>
         </View>
 
@@ -476,13 +471,10 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     gap: spacing.xxs,
   },
+  // Right-aligned under the period pills, a little closer than the card gap.
   attribution: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xxs,
+    alignSelf: 'flex-end',
+    marginTop: -spacing.xxs,
   },
   // Official lockup is 1000×219; keep its proportions.
   attributionLogo: {
