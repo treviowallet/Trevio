@@ -59,7 +59,7 @@ const PERIOD_LABEL: Record<ChartPeriod, string> = {
   max: 'Desde o início',
 };
 
-const CHART_HEIGHT = scale(220);
+const CHART_HEIGHT = scale(180);
 const HEADER_AVATAR = scale(24);
 const HEADER_ICON = scale(20);
 /** Fixed Comprar bar: button + its vertical padding. */
@@ -129,17 +129,13 @@ export function CoinDetailView({ id, initial }: Props) {
   const livePrice = coin?.price ?? last ?? null;
 
   let changePct: number | null = null;
-  let changeAbs: number | null = null;
   if (scrub && first) {
     changePct = (scrub[1] / first - 1) * 100;
-    changeAbs = scrub[1] - first;
   } else if (period === '1' && coin?.change24h != null) {
-    // 24h matches the list: CoinGecko's own figures.
+    // 24h matches the list: CoinGecko's own figure.
     changePct = coin.change24h;
-    changeAbs = coin.priceChange24h;
   } else if (first && last) {
     changePct = (last / first - 1) * 100;
-    changeAbs = (livePrice ?? last) - first;
   }
   const trend = trendOf(changePct);
   const lineColor =
@@ -181,11 +177,14 @@ export function CoinDetailView({ id, initial }: Props) {
           <BackButton />
           <View style={styles.identity}>
             <CoinAvatar id={id} uri={image} symbol={symbol || '?'} size={HEADER_AVATAR} />
-            <Text variant="label" color="textStrong" accessibilityRole="header">
-              {symbol}
-            </Text>
-            <Text variant="caption" color="textRowSecondary" numberOfLines={1} style={styles.shrink}>
-              {name}
+            <Text
+              variant="label"
+              color="textTitle"
+              numberOfLines={1}
+              accessibilityRole="header"
+              style={styles.shrink}
+            >
+              {name || symbol}
             </Text>
             <PressableScale
               haptic={false}
@@ -242,74 +241,71 @@ export function CoinDetailView({ id, initial }: Props) {
 
         <Animated.View style={spacerStyle} />
 
-        {/* Price + change */}
-        <View style={styles.priceRow}>
-          <View style={styles.price}>
-            {scrub ? (
-              <Text variant="balance" color="textBalance" numberOfLines={1} adjustsFontSizeToFit>
-                {formatPrice(scrub[1], true)}
-              </Text>
-            ) : livePrice !== null ? (
-              <RollingText
-                value={formatPrice(livePrice, true)}
-                variant="balance"
-                color="textBalance"
-                accessibilityLabel={`Preço atual: ${formatPrice(livePrice, true)}`}
-              />
-            ) : market.isError ? (
-              <Text variant="balance" color="textDisabled">
-                {NO_VALUE}
-              </Text>
-            ) : (
-              <SkeletonBlock width={scale(160)} height={scale(36)} />
-            )}
-          </View>
-          <View style={styles.change}>
-            <Text variant="caption" color="textRowSecondary" numberOfLines={1}>
-              {scrub ? formatChartDate(scrub[0], period) : PERIOD_LABEL[period]}
-            </Text>
-            {changePct !== null ? (
-              <View style={styles.changeValues}>
-                {changeAbs !== null && (
-                  <ChangeIndicator value={changePct} label={formatPrice(Math.abs(changeAbs), true)} />
-                )}
-                <ChangeIndicator value={changePct} unsigned />
-              </View>
-            ) : (
-              <SkeletonBlock width={scale(96)} height={scale(12)} />
-            )}
-          </View>
-        </View>
-
-        {/* Chart */}
-        <View style={[styles.chart, chart.isPlaceholderData && styles.chartStale]}>
-          {chart.isError && points.length === 0 ? (
-            <MarketErrorState
-              compact
-              error={chart.error}
-              retrying={chart.isFetching}
-              onRetry={() => void chart.refetch()}
-            />
-          ) : points.length > 1 ? (
-            <PriceChart points={points} color={lineColor} height={CHART_HEIGHT} onScrub={setScrub} />
-          ) : chart.isPending ? (
-            <SkeletonBlock width="100%" height={CHART_HEIGHT} />
-          ) : (
-            <View style={styles.chartEmpty}>
-              <Text variant="body" color="textTertiary">
-                Sem histórico para este período.
-              </Text>
+        {/* Chart card (Figma): price + change, chart, period pills */}
+        <View style={styles.chartCard}>
+          <View style={styles.priceRow}>
+            <View style={styles.price}>
+              {scrub ? (
+                <Text variant="price" color="textStrong" numberOfLines={1} adjustsFontSizeToFit>
+                  {formatPrice(scrub[1], true)}
+                </Text>
+              ) : livePrice !== null ? (
+                <RollingText
+                  value={formatPrice(livePrice, true)}
+                  variant="price"
+                  color="textStrong"
+                  accessibilityLabel={`Preço atual: ${formatPrice(livePrice, true)}`}
+                />
+              ) : market.isError ? (
+                <Text variant="price" color="textDisabled">
+                  {NO_VALUE}
+                </Text>
+              ) : (
+                <SkeletonBlock width={scale(140)} height={scale(26)} />
+              )}
             </View>
-          )}
-        </View>
+            <View style={styles.change}>
+              <Text variant="caption" color="textStrong" numberOfLines={1}>
+                {scrub ? formatChartDate(scrub[0], period) : PERIOD_LABEL[period]}
+              </Text>
+              {changePct !== null ? (
+                <ChangeIndicator value={changePct} unsigned />
+              ) : (
+                <SkeletonBlock width={scale(48)} height={scale(12)} />
+              )}
+            </View>
+          </View>
 
-        <PeriodSelector
-          value={period}
-          onChange={(p) => {
-            setScrub(null);
-            setPeriod(p);
-          }}
-        />
+          {/* Chart */}
+          <View style={[styles.chart, chart.isPlaceholderData && styles.chartStale]}>
+            {chart.isError && points.length === 0 ? (
+              <MarketErrorState
+                compact
+                error={chart.error}
+                retrying={chart.isFetching}
+                onRetry={() => void chart.refetch()}
+              />
+            ) : points.length > 1 ? (
+              <PriceChart points={points} color={lineColor} height={CHART_HEIGHT} onScrub={setScrub} />
+            ) : chart.isPending ? (
+              <SkeletonBlock width="100%" height={CHART_HEIGHT} />
+            ) : (
+              <View style={styles.chartEmpty}>
+                <Text variant="body" color="textTertiary">
+                  Sem histórico para este período.
+                </Text>
+              </View>
+            )}
+          </View>
+
+          <PeriodSelector
+            value={period}
+            onChange={(p) => {
+              setScrub(null);
+              setPeriod(p);
+            }}
+          />
+        </View>
 
         <View style={styles.tabs}>
           <DetailTabs value={tab} onChange={setTab} safetyDot={safetyTone?.text ?? null} />
@@ -415,9 +411,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
     paddingLeft: spacing.sm,
     paddingRight: spacing.xs,
-    backgroundColor: colors.background,
-    borderWidth: 1,
-    borderColor: colors.divider,
+    backgroundColor: colors.surface,
     borderRadius: radius.md,
     borderCurve: 'continuous',
   },
@@ -441,10 +435,8 @@ const styles = StyleSheet.create({
     height: sizes.minHitTarget,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.background,
-    borderWidth: 1,
-    borderColor: colors.divider,
-    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
     borderCurve: 'continuous',
   },
   headerIcon: {
@@ -460,24 +452,29 @@ const styles = StyleSheet.create({
     paddingHorizontal: screenGutter,
     backgroundColor: colors.canvas,
   },
+  chartCard: {
+    gap: spacing.md,
+    paddingTop: scale(20),
+    paddingBottom: spacing.md,
+    paddingHorizontal: spacing.md,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderCurve: 'continuous',
+  },
   priceRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
     gap: spacing.sm,
-    marginTop: spacing.xs,
   },
   price: {
     flexShrink: 1,
+    minWidth: 0,
   },
   change: {
+    flexShrink: 0,
     alignItems: 'flex-end',
     gap: spacing.xxs,
-  },
-  changeValues: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
   },
   chart: {
     height: CHART_HEIGHT,

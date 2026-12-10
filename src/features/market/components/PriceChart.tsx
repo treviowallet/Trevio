@@ -175,7 +175,7 @@ const styles = StyleSheet.create({
     height: LABEL_H,
     justifyContent: 'center',
     paddingHorizontal: spacing.xs,
-    backgroundColor: colors.surfaceMuted,
+    backgroundColor: colors.background,
     borderRadius: radius.full,
   },
 });

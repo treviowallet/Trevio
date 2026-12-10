@@ -27,6 +27,8 @@ export const typography = {
   display: textStyle(fontFamily.medium, 36, 43.2),
   /** 36 / 43.2 SemiBold — wallet balance */
   balance: textStyle(fontFamily.semibold, 36, 43.2),
+  /** 24 / 26.4 SemiBold — asset price on the detail chart card */
+  price: textStyle(fontFamily.semibold, 24, 26.4),
   /** 32 / 38.4 SemiBold — onboarding headlines */
   title1: textStyle(fontFamily.semibold, 32, 38.4),
   /** 28 / 33.6 Medium — amount being typed */

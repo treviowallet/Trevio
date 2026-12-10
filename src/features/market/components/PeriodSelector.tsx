@@ -24,8 +24,8 @@ export const PERIOD_OPTIONS: readonly { value: ChartPeriod; label: string }[] = 
 type Props = { value: ChartPeriod; onChange: (value: ChartPeriod) => void };
 
 /**
- * Reference period row under the chart: small pills spread across the full
- * width; the selected one fills with the brand blue (eased, no spring).
+ * Period row at the foot of the chart card (Figma): six equal white pills;
+ * the selected one fills dark (eased, no spring).
  */
 export function PeriodSelector({ value, onChange }: Props) {
   return (
@@ -54,10 +54,10 @@ function Pill({ label, selected, onPress }: { label: string; selected: boolean; 
   }, [selected, progress]);
 
   const pillStyle = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(progress.get(), [0, 1], ['rgba(31,117,215,0)', colors.primary]),
+    backgroundColor: interpolateColor(progress.get(), [0, 1], [colors.background, colors.surfaceInverse]),
   }));
   const textStyle = useAnimatedStyle(() => ({
-    color: interpolateColor(progress.get(), [0, 1], [colors.textRowSecondary, colors.onPrimary]),
+    color: interpolateColor(progress.get(), [0, 1], [colors.textStrong, colors.onPrimary]),
   }));
 
   return (
@@ -69,6 +69,7 @@ function Pill({ label, selected, onPress }: { label: string; selected: boolean; 
       accessibilityRole="tab"
       accessibilityState={{ selected }}
       accessibilityLabel={label}
+      style={styles.slot}
     >
       <Animated.View style={[styles.pill, pillStyle]}>
         <Animated.Text style={[styles.label, textStyle]} maxFontSizeMultiplier={1.3}>
@@ -82,12 +83,14 @@ function Pill({ label, selected, onPress }: { label: string; selected: boolean; 
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    gap: spacing.xs,
+  },
+  slot: {
+    flex: 1,
   },
   pill: {
     height: scale(28),
-    minWidth: scale(40),
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.sm,

@@ -19,6 +19,7 @@ const palette = {
   ink900: '#010101',
   ink850: '#161616',
   ink800: '#191919',
+  ink700: '#212529',
   gray900: '#373737',
   gray800: '#454545',
   gray750: '#575757',
@@ -83,6 +84,8 @@ export const colors = {
   switchOff: palette.gray350,
   /** Small round close button on a gray card (setup banner) */
   surfaceClose: palette.gray125,
+  /** Selected chart-period pill (Figma #212529) */
+  surfaceInverse: palette.ink700,
   /** Selected tab pill */
   surfaceSelected: palette.gray250,
   /** Round icon backdrop inside grouped rows */
