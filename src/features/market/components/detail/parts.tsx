@@ -21,6 +21,8 @@ export function MutedPill({ label }: { label: string }) {
 }
 
 export const ICON = scale(16);
+/** Stat-row icon (Figma: 20pt Phosphor glyph in #7D7D7D). */
+const ROW_ICON = scale(20);
 
 type InfoRowProps = {
   icon?: ImageSource | number;
@@ -30,7 +32,7 @@ type InfoRowProps = {
   trailing?: ReactNode;
 };
 
-/** Reference stat row: gray icon + label on the left, value on the right. */
+/** Figma stat row (44pt): gray icon + gray label on the left, dark value on the right. */
 export function InfoRow({ icon, label, value, trailing }: InfoRowProps) {
   return (
     <View style={styles.row} accessible accessibilityLabel={typeof value === 'string' ? `${label}: ${value}` : label}>
@@ -38,7 +40,7 @@ export function InfoRow({ icon, label, value, trailing }: InfoRowProps) {
         {icon !== undefined && (
           <Image source={icon} tintColor={colors.textRowSecondary} style={styles.icon} />
         )}
-        <Text variant="label" color="textAction" numberOfLines={1} style={styles.rowLabel}>
+        <Text variant="label" color="textRowSecondary" numberOfLines={1} style={styles.rowLabel}>
           {label}
         </Text>
         {trailing}
@@ -69,7 +71,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
   },
   row: {
-    minHeight: scale(36),
+    minHeight: scale(44),
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -85,7 +87,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   icon: {
-    width: ICON,
-    height: ICON,
+    width: ROW_ICON,
+    height: ROW_ICON,
   },
 });

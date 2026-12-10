@@ -45,7 +45,7 @@ export function DetailTabs({ value, onChange, safetyDot }: Props) {
             {tab.value === 'safety' && safetyDot && (
               <View style={[styles.dot, { backgroundColor: colors[safetyDot] }]} />
             )}
-            <Text variant="label" color={selected ? 'textPrimary' : 'textTertiary'}>
+            <Text variant="label" color={selected ? 'textPrimary' : 'textTabInactive'}>
               {tab.label}
             </Text>
           </PressableScale>

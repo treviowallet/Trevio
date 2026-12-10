@@ -1,6 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
-import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { Platform, RefreshControl, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
@@ -59,8 +58,11 @@ const PERIOD_LABEL: Record<ChartPeriod, string> = {
   max: 'Desde o início',
 };
 
-const CHART_HEIGHT = scale(180);
+/** Figma chart card: ~146pt line area between the price row and the periods. */
+const CHART_HEIGHT = scale(146);
 const HEADER_AVATAR = scale(24);
+/** Figma header: 40pt identity pill and square actions. */
+const HEADER_HEIGHT = scale(40);
 const HEADER_ICON = scale(20);
 /** Fixed Comprar bar: button + its vertical padding. */
 const FOOTER_HEIGHT = sizes.control + spacing.sm * 2;
@@ -172,139 +174,127 @@ export function CoinDetailView({ id, initial }: Props) {
           ) : undefined
         }
       >
-        {/* Identity bar */}
-        <View style={styles.topBar}>
-          <BackButton />
-          <View style={styles.identity}>
-            <CoinAvatar id={id} uri={image} symbol={symbol || '?'} size={HEADER_AVATAR} />
-            <Text
-              variant="label"
-              color="textTitle"
-              numberOfLines={1}
-              accessibilityRole="header"
-              style={styles.shrink}
-            >
-              {name || symbol}
-            </Text>
+        {/* Header + chart card sit 8pt apart (Figma); the pull spacer opens between them. */}
+        <View>
+          {/* Identity bar */}
+          <View style={styles.topBar}>
+            <BackButton />
+            <View style={styles.identity}>
+              <CoinAvatar id={id} uri={image} symbol={symbol || '?'} size={HEADER_AVATAR} />
+              <Text
+                variant="label"
+                color="textStrong"
+                numberOfLines={1}
+                accessibilityRole="header"
+                style={styles.shrink}
+              >
+                {name || symbol}
+              </Text>
+            </View>
             <PressableScale
-              haptic={false}
-              pressedScale={0.9}
-              hitSlop={spacing.xs}
-              onPress={() => void WebBrowser.openBrowserAsync(pageUrl)}
-              accessibilityRole="link"
-              accessibilityLabel={`Ver ${name} na CoinGecko`}
-              style={styles.identityAction}
+              pressedScale={0.92}
+              onPress={onToggleFavorite}
+              accessibilityRole="button"
+              accessibilityState={{ selected: favorite }}
+              accessibilityLabel={favorite ? 'Remover dos favoritos' : 'Salvar nos favoritos'}
+              style={styles.headerButton}
             >
               <Image
-                source={require('@/assets/icons/transactions/arrow-up-right.svg')}
-                tintColor={colors.textAction}
-                style={styles.identityIcon}
+                source={
+                  favorite
+                    ? require('@/assets/icons/market/bookmark-simple-fill.svg')
+                    : require('@/assets/icons/market/bookmark-simple.svg')
+                }
+                tintColor={favorite ? colors.primary : colors.textAction}
+                style={styles.headerIcon}
+              />
+            </PressableScale>
+            <PressableScale
+              pressedScale={0.92}
+              onPress={() => setAlertOpen(true)}
+              accessibilityRole="button"
+              accessibilityLabel={hasAlerts ? 'Alertas de preço ativos' : 'Criar alerta de preço'}
+              style={styles.headerButton}
+            >
+              <Image
+                source={
+                  hasAlerts
+                    ? require('@/assets/icons/market/bell-fill.svg')
+                    : require('@/assets/icons/market/bell.svg')
+                }
+                tintColor={hasAlerts ? colors.primary : colors.textAction}
+                style={styles.headerIcon}
               />
             </PressableScale>
           </View>
-          <PressableScale
-            pressedScale={0.92}
-            onPress={onToggleFavorite}
-            accessibilityRole="button"
-            accessibilityState={{ selected: favorite }}
-            accessibilityLabel={favorite ? 'Remover dos favoritos' : 'Salvar nos favoritos'}
-            style={styles.headerButton}
-          >
-            <Image
-              source={
-                favorite
-                  ? require('@/assets/icons/market/bookmark-simple-fill.svg')
-                  : require('@/assets/icons/market/bookmark-simple.svg')
-              }
-              tintColor={favorite ? colors.primary : colors.textAction}
-              style={styles.headerIcon}
-            />
-          </PressableScale>
-          <PressableScale
-            pressedScale={0.92}
-            onPress={() => setAlertOpen(true)}
-            accessibilityRole="button"
-            accessibilityLabel={hasAlerts ? 'Alertas de preço ativos' : 'Criar alerta de preço'}
-            style={styles.headerButton}
-          >
-            <Image
-              source={
-                hasAlerts
-                  ? require('@/assets/icons/market/bell-fill.svg')
-                  : require('@/assets/icons/market/bell.svg')
-              }
-              tintColor={hasAlerts ? colors.primary : colors.textAction}
-              style={styles.headerIcon}
-            />
-          </PressableScale>
-        </View>
 
-        <Animated.View style={spacerStyle} />
+          <Animated.View style={spacerStyle} />
 
-        {/* Chart card (Figma): price + change, chart, period pills */}
-        <View style={styles.chartCard}>
-          <View style={styles.priceRow}>
-            <View style={styles.price}>
-              {scrub ? (
-                <Text variant="price" color="textStrong" numberOfLines={1} adjustsFontSizeToFit>
-                  {formatPrice(scrub[1], true)}
-                </Text>
-              ) : livePrice !== null ? (
-                <RollingText
-                  value={formatPrice(livePrice, true)}
-                  variant="price"
-                  color="textStrong"
-                  accessibilityLabel={`Preço atual: ${formatPrice(livePrice, true)}`}
-                />
-              ) : market.isError ? (
-                <Text variant="price" color="textDisabled">
-                  {NO_VALUE}
-                </Text>
-              ) : (
-                <SkeletonBlock width={scale(140)} height={scale(26)} />
-              )}
-            </View>
-            <View style={styles.change}>
-              <Text variant="caption" color="textStrong" numberOfLines={1}>
-                {scrub ? formatChartDate(scrub[0], period) : PERIOD_LABEL[period]}
-              </Text>
-              {changePct !== null ? (
-                <ChangeIndicator value={changePct} unsigned />
-              ) : (
-                <SkeletonBlock width={scale(48)} height={scale(12)} />
-              )}
-            </View>
-          </View>
-
-          {/* Chart */}
-          <View style={[styles.chart, chart.isPlaceholderData && styles.chartStale]}>
-            {chart.isError && points.length === 0 ? (
-              <MarketErrorState
-                compact
-                error={chart.error}
-                retrying={chart.isFetching}
-                onRetry={() => void chart.refetch()}
-              />
-            ) : points.length > 1 ? (
-              <PriceChart points={points} color={lineColor} height={CHART_HEIGHT} onScrub={setScrub} />
-            ) : chart.isPending ? (
-              <SkeletonBlock width="100%" height={CHART_HEIGHT} />
-            ) : (
-              <View style={styles.chartEmpty}>
-                <Text variant="body" color="textTertiary">
-                  Sem histórico para este período.
-                </Text>
+          {/* Chart card (Figma): price + change, chart, period pills */}
+          <View style={styles.chartCard}>
+            <View style={styles.priceRow}>
+              <View style={styles.price}>
+                {scrub ? (
+                  <Text variant="price" color="textStrong" numberOfLines={1} adjustsFontSizeToFit>
+                    {formatPrice(scrub[1], true)}
+                  </Text>
+                ) : livePrice !== null ? (
+                  <RollingText
+                    value={formatPrice(livePrice, true)}
+                    variant="price"
+                    color="textStrong"
+                    accessibilityLabel={`Preço atual: ${formatPrice(livePrice, true)}`}
+                  />
+                ) : market.isError ? (
+                  <Text variant="price" color="textDisabled">
+                    {NO_VALUE}
+                  </Text>
+                ) : (
+                  <SkeletonBlock width={scale(140)} height={scale(26)} />
+                )}
               </View>
-            )}
-          </View>
+              <View style={styles.change}>
+                <Text variant="caption" color="textStrong" numberOfLines={1}>
+                  {scrub ? formatChartDate(scrub[0], period) : PERIOD_LABEL[period]}
+                </Text>
+                {changePct !== null ? (
+                  <ChangeIndicator value={changePct} unsigned />
+                ) : (
+                  <SkeletonBlock width={scale(48)} height={scale(12)} />
+                )}
+              </View>
+            </View>
 
-          <PeriodSelector
-            value={period}
-            onChange={(p) => {
-              setScrub(null);
-              setPeriod(p);
-            }}
-          />
+            {/* Chart */}
+            <View style={[styles.chart, chart.isPlaceholderData && styles.chartStale]}>
+              {chart.isError && points.length === 0 ? (
+                <MarketErrorState
+                  compact
+                  error={chart.error}
+                  retrying={chart.isFetching}
+                  onRetry={() => void chart.refetch()}
+                />
+              ) : points.length > 1 ? (
+                <PriceChart points={points} color={lineColor} height={CHART_HEIGHT} onScrub={setScrub} />
+              ) : chart.isPending ? (
+                <SkeletonBlock width="100%" height={CHART_HEIGHT} />
+              ) : (
+                <View style={styles.chartEmpty}>
+                  <Text variant="body" color="textTertiary">
+                    Sem histórico para este período.
+                  </Text>
+                </View>
+              )}
+            </View>
+
+            <PeriodSelector
+              value={period}
+              onChange={(p) => {
+                setScrub(null);
+                setPeriod(p);
+              }}
+            />
+          </View>
         </View>
 
         <View style={styles.tabs}>
@@ -322,9 +312,7 @@ export function CoinDetailView({ id, initial }: Props) {
               />
             ) : (
               <MarketTab
-                symbol={symbol}
                 market={market.isPending ? undefined : (coin ?? null)}
-                sentimentUp={profile.isPending ? undefined : (profile.data?.sentimentUp ?? null)}
                 pageUrl={pageUrl}
               />
             ))}
@@ -399,18 +387,18 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   topBar: {
+    marginBottom: spacing.xs,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
   },
   identity: {
     flex: 1,
-    height: sizes.minHitTarget,
+    height: HEADER_HEIGHT,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
-    paddingLeft: spacing.sm,
-    paddingRight: spacing.xs,
+    paddingHorizontal: spacing.sm,
     backgroundColor: colors.surface,
     borderRadius: radius.md,
     borderCurve: 'continuous',
@@ -418,21 +406,9 @@ const styles = StyleSheet.create({
   shrink: {
     flex: 1,
   },
-  identityAction: {
-    width: scale(28),
-    height: scale(28),
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: radius.full,
-  },
-  identityIcon: {
-    width: scale(16),
-    height: scale(16),
-  },
   headerButton: {
-    width: sizes.minHitTarget,
-    height: sizes.minHitTarget,
+    width: HEADER_HEIGHT,
+    height: HEADER_HEIGHT,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.surface,
@@ -488,7 +464,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // Figma: 32pt below the chart card, 24pt above the tab content.
   tabs: {
-    marginTop: spacing.xs,
+    marginTop: spacing.md,
+    marginBottom: spacing.xs,
   },
 });

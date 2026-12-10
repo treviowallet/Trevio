@@ -18,7 +18,7 @@ export const PERIOD_OPTIONS: readonly { value: ChartPeriod; label: string }[] = 
   { value: '30', label: '1M' },
   { value: '90', label: '3M' },
   { value: '365', label: '1A' },
-  { value: 'max', label: 'Máx' },
+  { value: 'max', label: 'MAX' },
 ];
 
 type Props = { value: ChartPeriod; onChange: (value: ChartPeriod) => void };
@@ -72,7 +72,11 @@ function Pill({ label, selected, onPress }: { label: string; selected: boolean; 
       style={styles.slot}
     >
       <Animated.View style={[styles.pill, pillStyle]}>
-        <Animated.Text style={[styles.label, textStyle]} maxFontSizeMultiplier={1.3}>
+        <Animated.Text
+          style={[styles.label, textStyle]}
+          numberOfLines={1}
+          maxFontSizeMultiplier={1.2}
+        >
           {label}
         </Animated.Text>
       </Animated.View>
@@ -90,14 +94,17 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   pill: {
-    height: scale(28),
+    // Figma: 6pt vertical padding around a 12/14.4 label, no side padding so
+    // six pills always fit and every label stays on one centered line.
+    paddingVertical: scale(6),
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: spacing.sm,
     borderRadius: radius.full,
     borderCurve: 'continuous',
   },
   label: {
     ...typography.caption,
+    textAlign: 'center',
+    includeFontPadding: false,
   },
 });

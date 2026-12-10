@@ -39,6 +39,7 @@ const palette = {
   gray250: '#E6E6E6',
   gray225: '#E9E9E9',
   gray330: '#CDCDCD',
+  slate300: '#CED4DA',
   amber500: '#EF9A0B',
   orange500: '#FF8A1F',
   orange50: '#FAEEE2',
@@ -142,6 +143,8 @@ export const colors = {
   textLink: palette.gray800,
   /** Labels on pill actions ("Copiar", "Visualizar") */
   textAction: palette.gray750,
+  /** Unselected text tabs ("Sobre" on the coin detail) */
+  textTabInactive: palette.slate300,
   /** Search field placeholder/icon ("Buscar transações") */
   textSearch: palette.gray760,
 
