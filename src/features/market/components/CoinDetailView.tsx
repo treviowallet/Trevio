@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
+import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { Platform, RefreshControl, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
@@ -60,6 +61,7 @@ const PERIOD_LABEL: Record<ChartPeriod, string> = {
 
 /** Figma chart card: ~146pt line area between the price row and the periods. */
 const CHART_HEIGHT = scale(146);
+const ATTRIBUTION_LOGO_H = scale(14);
 const HEADER_AVATAR = scale(24);
 /** Figma header: 40pt identity pill and square actions. */
 const HEADER_HEIGHT = scale(40);
@@ -266,25 +268,47 @@ export function CoinDetailView({ id, initial }: Props) {
             </View>
 
             {/* Chart */}
-            <View style={[styles.chart, chart.isPlaceholderData && styles.chartStale]}>
-              {chart.isError && points.length === 0 ? (
-                <MarketErrorState
-                  compact
-                  error={chart.error}
-                  retrying={chart.isFetching}
-                  onRetry={() => void chart.refetch()}
+            <View>
+              <View style={[styles.chart, chart.isPlaceholderData && styles.chartStale]}>
+                {chart.isError && points.length === 0 ? (
+                  <MarketErrorState
+                    compact
+                    error={chart.error}
+                    retrying={chart.isFetching}
+                    onRetry={() => void chart.refetch()}
+                  />
+                ) : points.length > 1 ? (
+                  <PriceChart points={points} color={lineColor} height={CHART_HEIGHT} onScrub={setScrub} />
+                ) : chart.isPending ? (
+                  <SkeletonBlock width="100%" height={CHART_HEIGHT} />
+                ) : (
+                  <View style={styles.chartEmpty}>
+                    <Text variant="body" color="textTertiary">
+                      Sem histórico para este período.
+                    </Text>
+                  </View>
+                )}
+              </View>
+
+              {/* CoinGecko attribution (brand guide: official lockup, linked to coingecko.com) */}
+              <PressableScale
+                haptic={false}
+                pressedScale={0.96}
+                hitSlop={spacing.xs}
+                onPress={() => void WebBrowser.openBrowserAsync(pageUrl)}
+                accessibilityRole="link"
+                accessibilityLabel={`Dados fornecidos pela CoinGecko. Ver ${name} na CoinGecko`}
+                style={styles.attribution}
+              >
+                <Text variant="micro" color="textRowSecondary">
+                  Dados por
+                </Text>
+                <Image
+                  source={require('@/assets/images/coingecko-lockup.svg')}
+                  contentFit="contain"
+                  style={styles.attributionLogo}
                 />
-              ) : points.length > 1 ? (
-                <PriceChart points={points} color={lineColor} height={CHART_HEIGHT} onScrub={setScrub} />
-              ) : chart.isPending ? (
-                <SkeletonBlock width="100%" height={CHART_HEIGHT} />
-              ) : (
-                <View style={styles.chartEmpty}>
-                  <Text variant="body" color="textTertiary">
-                    Sem histórico para este período.
-                  </Text>
-                </View>
-              )}
+              </PressableScale>
             </View>
 
             <PeriodSelector
@@ -451,6 +475,19 @@ const styles = StyleSheet.create({
     flexShrink: 0,
     alignItems: 'flex-end',
     gap: spacing.xxs,
+  },
+  attribution: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xxs,
+  },
+  // Official lockup is 1000×219; keep its proportions.
+  attributionLogo: {
+    width: ATTRIBUTION_LOGO_H * (1000 / 219),
+    height: ATTRIBUTION_LOGO_H,
   },
   chart: {
     height: CHART_HEIGHT,
