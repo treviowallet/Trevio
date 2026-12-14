@@ -1,0 +1,21 @@
+name: trevio-backend
+services:
+  api:
+    build: .
+    container_name: trevio-backend
+    env_file:
+      - .env
+    environment:
+      HOST: 0.0.0.0
+    ports:
+      - "0.0.0.0:3300:3000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - .:/app
+      - backend_node_modules:/app/node_modules
+      - backend_prisma_generated:/app/src/generated/prisma
+
+volumes:
+  backend_node_modules:
+  backend_prisma_generated:

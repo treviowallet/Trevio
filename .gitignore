@@ -48,3 +48,8 @@ example
 # generated native folders
 /ios
 /android
+
+# Backend local credentials
+backend/.env*
+!backend/.env.example
+backend/.secrets/

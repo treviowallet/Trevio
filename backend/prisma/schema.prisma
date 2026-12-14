@@ -1,0 +1,865 @@
+// Business data lives in a private PostgreSQL schema, accessed through the API.
+// Extra CHECKs, partial indexes and immutable history guards are in migrations.
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["trevio"]
+}
+
+enum ResourceStatus {
+  ACTIVE
+  INACTIVE
+
+  @@schema("trevio")
+}
+
+enum CompanyAccessStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+
+  @@schema("trevio")
+}
+
+enum MembershipRole {
+  ADMIN
+  EMPLOYEE
+
+  @@schema("trevio")
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  EXPIRED
+  REVOKED
+
+  @@schema("trevio")
+}
+
+enum EmployeeStatus {
+  INVITED
+  ACTIVE
+  INACTIVE
+
+  @@schema("trevio")
+}
+
+enum TreasuryStatus {
+  PROVISIONING
+  ACTIVE
+  INACTIVE
+  PROVISIONING_FAILED
+
+  @@schema("trevio")
+}
+
+enum PeriodType {
+  MONTHLY
+  WEEKLY
+  ONE_TIME
+
+  @@schema("trevio")
+}
+
+enum ExpenseStatus {
+  REQUESTED
+  APPROVED
+  SUBMITTING
+  SUBMITTED
+  CONFIRMED
+  DECLINED
+  CANCELLED
+  FAILED
+
+  @@schema("trevio")
+}
+
+enum ReservationStatus {
+  ACTIVE
+  CONSUMED
+  RELEASED
+
+  @@schema("trevio")
+}
+
+enum BlockchainKind {
+  EXPENSE_PAYMENT
+  TREASURY_DEPOSIT
+  SANDBOX_TOPUP
+
+  @@schema("trevio")
+}
+
+enum BlockchainStatus {
+  PREPARED
+  SUBMITTED
+  FINALIZED
+  FAILED
+  EXPIRED
+
+  @@schema("trevio")
+}
+
+enum JobStatus {
+  READY
+  RUNNING
+  WAITING
+  DONE
+  INTERVENTION
+
+  @@schema("trevio")
+}
+
+enum TopUpStatus {
+  AWAITING_PAYMENT
+  PAYMENT_CONFIRMED
+  DELIVERING
+  COMPLETED
+  EXPIRED
+  CANCELLED
+  DELIVERY_FAILED
+
+  @@schema("trevio")
+}
+
+enum OutboxKind {
+  COMPANY_NOTIFICATION
+  INVITATION_DELIVERY
+  TREASURY_PROVISIONING
+  TREASURY_SYNC
+
+  @@schema("trevio")
+}
+
+enum ObservationStatus {
+  RECONCILED
+  UNRECONCILED
+
+  @@schema("trevio")
+}
+
+enum EventStatus {
+  PROCESSED
+  REQUIRES_RECONCILIATION
+
+  @@schema("trevio")
+}
+
+model Company {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  legalName   String   @map("legal_name")
+  displayName String   @map("display_name")
+  timezone    String
+  accessStatus CompanyAccessStatus @default(PENDING) @map("access_status")
+  accessVersion Int @default(1) @map("access_version")
+  contactEmail String? @unique @map("contact_email") @db.VarChar(320)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  registrationProfile CompanyRegistration?
+
+  membership_company_rows                 Membership[]                 @relation("Membership_company")
+  employee_company_rows                   Employee[]                   @relation("Employee_company")
+  invitation_company_rows                 Invitation[]                 @relation("Invitation_company")
+  treasury_company_rows                   Treasury[]                   @relation("Treasury_company")
+  treasurySigner_company_rows             TreasurySigner[]             @relation("TreasurySigner_company")
+  treasuryBalanceObservation_company_rows TreasuryBalanceObservation[] @relation("TreasuryBalanceObservation_company")
+  category_company_rows                   Category[]                   @relation("Category_company")
+  categoryBudget_company_rows             CategoryBudget[]             @relation("CategoryBudget_company")
+  spendingPolicy_company_rows             SpendingPolicy[]             @relation("SpendingPolicy_company")
+  policyCategory_company_rows             PolicyCategory[]             @relation("PolicyCategory_company")
+  spendingAccount_company_rows            SpendingAccount[]            @relation("SpendingAccount_company")
+  spendingAccountAssignment_company_rows  SpendingAccountAssignment[]  @relation("SpendingAccountAssignment_company")
+  employeePeriodTransition_company_rows   EmployeePeriodTransition[]   @relation("EmployeePeriodTransition_company")
+  expense_company_rows                    Expense[]                    @relation("Expense_company")
+  expenseEvaluation_company_rows          ExpenseEvaluation[]          @relation("ExpenseEvaluation_company")
+  expenseReservation_company_rows         ExpenseReservation[]         @relation("ExpenseReservation_company")
+  blockchainTransaction_company_rows      BlockchainTransaction[]      @relation("BlockchainTransaction_company")
+  topUpQuote_company_rows                 TopUpQuote[]                 @relation("TopUpQuote_company")
+  topUpOrder_company_rows                 TopUpOrder[]                 @relation("TopUpOrder_company")
+  paymentJob_company_rows                 PaymentJob[]                 @relation("PaymentJob_company")
+  sandboxEvent_company_rows               SandboxEvent[]               @relation("SandboxEvent_company")
+  idempotencyRecord_company_rows          IdempotencyRecord[]          @relation("IdempotencyRecord_company")
+  outboxMessage_company_rows              OutboxMessage[]              @relation("OutboxMessage_company")
+  auditEvent_company_rows                 AuditEvent[]                 @relation("AuditEvent_company")
+  admissionPreapprovals                   CompanyPreapproval[]
+
+  @@map("companies")
+  @@schema("trevio")
+}
+
+model AccountDeletion {
+  authUserId String @id @map("auth_user_id") @db.Uuid
+  requestedAt DateTime @default(now()) @map("requested_at") @db.Timestamptz(6)
+  completedAt DateTime? @map("completed_at") @db.Timestamptz(6)
+  @@map("account_deletions")
+  @@schema("trevio")
+}
+
+model UserProfile {
+  authUserId String @id @map("auth_user_id") @db.Uuid
+  fullName String @map("full_name") @db.VarChar(120)
+  jobTitle String? @map("job_title") @db.VarChar(120)
+  phone String? @db.VarChar(32)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  @@map("user_profiles")
+  @@schema("trevio")
+}
+
+model CompanyRegistration {
+  companyId String @id @map("company_id") @db.Uuid
+  company Company @relation(fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  countryCode String @map("country_code") @db.VarChar(2)
+  taxId String @map("tax_id") @db.VarChar(40)
+  businessEmail String @map("business_email") @db.VarChar(320)
+  businessPhone String @map("business_phone") @db.VarChar(32)
+  addressLine1 String @map("address_line_1") @db.VarChar(200)
+  addressLine2 String? @map("address_line_2") @db.VarChar(200)
+  city String @db.VarChar(120)
+  region String @db.VarChar(120)
+  postalCode String @map("postal_code") @db.VarChar(24)
+  website String? @db.VarChar(300)
+  industry String? @db.VarChar(120)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  @@map("company_registrations")
+  @@schema("trevio")
+}
+
+model CompanyPreapproval {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email            String   @db.VarChar(320)
+  operator         String   @db.VarChar(100)
+  reason           String   @db.VarChar(500)
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  consumedAt       DateTime? @map("consumed_at") @db.Timestamptz(6)
+  companyId        String?  @unique @map("company_id") @db.Uuid
+  revokedAt        DateTime? @map("revoked_at") @db.Timestamptz(6)
+  revokedBy        String?  @map("revoked_by") @db.VarChar(100)
+  revocationReason String?  @map("revocation_reason") @db.VarChar(500)
+  company          Company? @relation(fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([email])
+  @@map("company_preapprovals")
+  @@schema("trevio")
+}
+
+model Membership {
+  id         String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId  String         @map("company_id") @db.Uuid
+  authUserId String         @map("auth_user_id") @db.Uuid
+  role       MembershipRole
+  status     ResourceStatus @default(ACTIVE)
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  company Company @relation("Membership_company", fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([companyId, id])
+  @@unique([companyId, authUserId])
+  @@map("memberships")
+  @@schema("trevio")
+}
+
+model Employee {
+  id                 String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId          String         @map("company_id") @db.Uuid
+  authUserId         String?        @map("auth_user_id") @db.Uuid
+  name               String
+  email              String         @db.VarChar(320)
+  department         String?
+  jobTitle           String?        @map("job_title")
+  status             EmployeeStatus @default(INVITED)
+  activePolicyId     String?        @map("active_policy_id") @db.Uuid
+  authorizationEpoch Int            @default(1) @map("authorization_epoch")
+  createdAt          DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  company                                Company                    @relation("Employee_company", fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  activePolicy                           SpendingPolicy?            @relation("Employee_activePolicy", fields: [companyId, activePolicyId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  invitation_employee_rows               Invitation[]               @relation("Invitation_employee")
+  spendingAccount_employee_rows          SpendingAccount[]          @relation("SpendingAccount_employee")
+  employeePeriodTransition_employee_rows EmployeePeriodTransition[] @relation("EmployeePeriodTransition_employee")
+  expense_employee_rows                  Expense[]                  @relation("Expense_employee")
+
+  @@unique([companyId, id])
+  @@unique([companyId, email])
+  @@unique([companyId, authUserId])
+  @@map("employees")
+  @@schema("trevio")
+}
+
+model Invitation {
+  id               String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId        String           @map("company_id") @db.Uuid
+  employeeId       String           @map("employee_id") @db.Uuid
+  email            String           @db.VarChar(320)
+  tokenHash        String           @unique @map("token_hash") @db.Char(64)
+  status           InvitationStatus @default(PENDING)
+  expiresAt        DateTime         @map("expires_at") @db.Timestamptz(6)
+  acceptedAt       DateTime?        @map("accepted_at") @db.Timestamptz(6)
+  acceptedByUserId String?          @map("accepted_by_user_id") @db.Uuid
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  company  Company  @relation("Invitation_company", fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  employee Employee @relation("Invitation_employee", fields: [companyId, employeeId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([companyId, id])
+  @@index([companyId, employeeId, status])
+  @@map("invitations")
+  @@schema("trevio")
+}
+
+model Treasury {
+  id                String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId         String         @map("company_id") @db.Uuid
+  name              String
+  status            TreasuryStatus @default(PROVISIONING)
+  network           String         @default("devnet")
+  walletAddress     String         @map("wallet_address")
+  tokenMint         String         @map("token_mint")
+  signerReference   String         @unique @map("signer_reference")
+  attemptVersion    Int            @default(0) @map("attempt_version")
+  depositCheckpoint String?        @map("deposit_checkpoint")
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  company                                  Company                      @relation("Treasury_company", fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  treasurySigner_treasury_rows             TreasurySigner[]             @relation("TreasurySigner_treasury")
+  treasuryBalanceObservation_treasury_rows TreasuryBalanceObservation[] @relation("TreasuryBalanceObservation_treasury")
+  categoryBudget_treasury_rows             CategoryBudget[]             @relation("CategoryBudget_treasury")
+  spendingAccount_treasury_rows            SpendingAccount[]            @relation("SpendingAccount_treasury")
+  spendingAccountAssignment_treasury_rows  SpendingAccountAssignment[]  @relation("SpendingAccountAssignment_treasury")
+  expense_treasury_rows                    Expense[]                    @relation("Expense_treasury")
+  expenseReservation_treasury_rows         ExpenseReservation[]         @relation("ExpenseReservation_treasury")
+  blockchainTransaction_treasury_rows      BlockchainTransaction[]      @relation("BlockchainTransaction_treasury")
+  topUpQuote_treasury_rows                 TopUpQuote[]                 @relation("TopUpQuote_treasury")
+  topUpOrder_treasury_rows                 TopUpOrder[]                 @relation("TopUpOrder_treasury")
+
+  @@unique([companyId, id])
+  @@unique([network, walletAddress])
+  @@map("treasuries")
+  @@schema("trevio")
+}
+
+model TreasurySigner {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId         String   @map("company_id") @db.Uuid
+  treasuryId        String   @map("treasury_id") @db.Uuid
+  reference         String   @unique
+  encryptedEnvelope Json     @map("encrypted_envelope")
+  keyVersion        Int      @default(1) @map("key_version")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  company  Company  @relation("TreasurySigner_company", fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  treasury Treasury @relation("TreasurySigner_treasury", fields: [companyId, treasuryId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([companyId, id])
+  @@unique([companyId, treasuryId])
+  @@map("treasury_signers")
+  @@schema("trevio")
+}
+
+model TreasuryBalanceObservation {
+  id             String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId      String            @map("company_id") @db.Uuid
+  treasuryId     String            @map("treasury_id") @db.Uuid
+  amountAtomic   BigInt            @map("amount_atomic")
+  slot           BigInt
+  observedAt     DateTime          @map("observed_at") @db.Timestamptz(6)
+  commitment     String            @default("finalized")
+  status         ObservationStatus
+  attemptVersion Int               @map("attempt_version")
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  company  Company  @relation("TreasuryBalanceObservation_company", fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  treasury Treasury @relation("TreasuryBalanceObservation_treasury", fields: [companyId, treasuryId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([companyId, id])
+  @@unique([companyId, treasuryId, slot])
+  @@index([companyId, treasuryId, observedAt])
+  @@map("treasury_balance_observations")
+  @@schema("trevio")
+}
+
+model Category {
+  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId      String         @map("company_id") @db.Uuid
+  name           String
+  normalizedName String         @map("normalized_name")
+  description    String?
+  status         ResourceStatus @default(ACTIVE)
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  company                      Company          @relation("Category_company", fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  categoryBudget_category_rows CategoryBudget[] @relation("CategoryBudget_category")
+  policyCategory_category_rows PolicyCategory[] @relation("PolicyCategory_category")
+
+  @@unique([companyId, id])
+  @@unique([companyId, normalizedName])
+  @@map("categories")
+  @@schema("trevio")
+}
+
+model CategoryBudget {
+  id                 String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId          String         @map("company_id") @db.Uuid
+  categoryId         String         @map("category_id") @db.Uuid
+  treasuryId         String         @map("treasury_id") @db.Uuid
+  monthlyLimitAtomic BigInt?        @map("monthly_limit_atomic")
+  status             ResourceStatus @default(ACTIVE)
+  createdAt          DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  company                     Company   @relation("CategoryBudget_company", fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  treasury                    Treasury  @relation("CategoryBudget_treasury", fields: [companyId, treasuryId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  category                    Category  @relation("CategoryBudget_category", fields: [companyId, categoryId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  expense_categoryBudget_rows Expense[] @relation("Expense_categoryBudget")
+
+  @@unique([companyId, id])
+  @@unique([companyId, treasuryId, categoryId])
+  @@unique([companyId, id, treasuryId, categoryId])
+  @@map("category_budgets")
+  @@schema("trevio")
+}
+
+model SpendingPolicy {
+  id                           String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId                    String         @map("company_id") @db.Uuid
+  name                         String
+  status                       ResourceStatus @default(ACTIVE)
+  version                      Int            @default(1)
+  periodType                   PeriodType     @map("period_type")
+  periodLimitAtomic            BigInt         @map("period_limit_atomic")
+  overageAllowanceAtomic       BigInt         @default(0) @map("overage_allowance_atomic")
+  singleTransactionLimitAtomic BigInt?        @map("single_transaction_limit_atomic")
+  dailyLimitAtomic             BigInt?        @map("daily_limit_atomic")
+  createdAt                    DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                    DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  company                       Company             @relation("SpendingPolicy_company", fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  employee_activePolicy_rows    Employee[]          @relation("Employee_activePolicy")
+  policyCategory_policy_rows    PolicyCategory[]    @relation("PolicyCategory_policy")
+  expense_policy_rows           Expense[]           @relation("Expense_policy")
+  expenseEvaluation_policy_rows ExpenseEvaluation[] @relation("ExpenseEvaluation_policy")
+
+  @@unique([companyId, id])
+  @@map("spending_policies")
+  @@schema("trevio")
+}
+
+model PolicyCategory {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId  String   @map("company_id") @db.Uuid
+  policyId   String   @map("policy_id") @db.Uuid
+  categoryId String   @map("category_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  company  Company        @relation("PolicyCategory_company", fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  policy   SpendingPolicy @relation("PolicyCategory_policy", fields: [companyId, policyId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  category Category       @relation("PolicyCategory_category", fields: [companyId, categoryId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([companyId, id])
+  @@unique([policyId, categoryId])
+  @@map("policy_categories")
+  @@schema("trevio")
+}
+
+model SpendingAccount {
+  id                 String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId          String         @map("company_id") @db.Uuid
+  employeeId         String         @map("employee_id") @db.Uuid
+  treasuryId         String         @map("treasury_id") @db.Uuid
+  activeAssignmentId String?        @map("active_assignment_id") @db.Uuid
+  name               String
+  status             ResourceStatus @default(ACTIVE)
+  createdAt          DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  company                                        Company                     @relation("SpendingAccount_company", fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  treasury                                       Treasury                    @relation("SpendingAccount_treasury", fields: [companyId, treasuryId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  employee                                       Employee                    @relation("SpendingAccount_employee", fields: [companyId, employeeId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  spendingAccountAssignment_spendingAccount_rows SpendingAccountAssignment[] @relation("SpendingAccountAssignment_spendingAccount")
+
+  @@unique([companyId, id])
+  @@unique([companyId, employeeId])
+  @@unique([companyId, id, employeeId])
+  @@map("spending_accounts")
+  @@schema("trevio")
+}
+
+model SpendingAccountAssignment {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId         String   @map("company_id") @db.Uuid
+  spendingAccountId String   @map("spending_account_id") @db.Uuid
+  employeeId        String   @map("employee_id") @db.Uuid
+  treasuryId        String   @map("treasury_id") @db.Uuid
+  revision          Int
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  company                                Company         @relation("SpendingAccountAssignment_company", fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  treasury                               Treasury        @relation("SpendingAccountAssignment_treasury", fields: [companyId, treasuryId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  spendingAccount                        SpendingAccount @relation("SpendingAccountAssignment_spendingAccount", fields: [companyId, spendingAccountId, employeeId], references: [companyId, id, employeeId], onDelete: Restrict, onUpdate: Restrict)
+  expense_spendingAccountAssignment_rows Expense[]       @relation("Expense_spendingAccountAssignment")
+
+  @@unique([companyId, id])
+  @@unique([companyId, spendingAccountId, revision])
+  @@unique([companyId, id, employeeId, spendingAccountId, treasuryId])
+  @@map("spending_account_assignments")
+  @@schema("trevio")
+}
+
+model EmployeePeriodTransition {
+  id                String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId         String     @map("company_id") @db.Uuid
+  employeeId        String     @map("employee_id") @db.Uuid
+  fromPeriodType    PeriodType @map("from_period_type")
+  toPeriodType      PeriodType @map("to_period_type")
+  sourcePeriodStart DateTime   @map("source_period_start") @db.Timestamptz(6)
+  sourcePeriodEnd   DateTime?  @map("source_period_end") @db.Timestamptz(6)
+  targetPeriodStart DateTime   @map("target_period_start") @db.Timestamptz(6)
+  targetPeriodEnd   DateTime?  @map("target_period_end") @db.Timestamptz(6)
+  guardUntil        DateTime?  @map("guard_until") @db.Timestamptz(6)
+  effectiveAt       DateTime   @map("effective_at") @db.Timestamptz(6)
+  createdAt         DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  company  Company  @relation("EmployeePeriodTransition_company", fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  employee Employee @relation("EmployeePeriodTransition_employee", fields: [companyId, employeeId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([companyId, id])
+  @@index([companyId, employeeId, effectiveAt])
+  @@map("employee_period_transitions")
+  @@schema("trevio")
+}
+
+model Expense {
+  id                          String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId                   String        @map("company_id") @db.Uuid
+  employeeId                  String        @map("employee_id") @db.Uuid
+  spendingAccountId           String        @map("spending_account_id") @db.Uuid
+  spendingAccountAssignmentId String        @map("spending_account_assignment_id") @db.Uuid
+  treasuryId                  String        @map("treasury_id") @db.Uuid
+  categoryId                  String        @map("category_id") @db.Uuid
+  categoryBudgetId            String        @map("category_budget_id") @db.Uuid
+  amountAtomic                BigInt        @map("amount_atomic")
+  recipientWalletAddress      String        @map("recipient_wallet_address")
+  merchantName                String?       @map("merchant_name")
+  description                 String?
+  status                      ExpenseStatus @default(REQUESTED)
+  policyId                    String?       @map("policy_id") @db.Uuid
+  policyVersion               Int?          @map("policy_version")
+  policySnapshot              Json?         @map("policy_snapshot")
+  policyEvaluation            Json?         @map("policy_evaluation")
+  currentEvaluationId         String?       @map("current_evaluation_id") @db.Uuid
+  idempotencyKey              String        @map("idempotency_key") @db.VarChar(200)
+  requestHash                 String        @map("request_hash") @db.Char(64)
+  declineCode                 String?       @map("decline_code")
+  declineReason               String?       @map("decline_reason")
+  reservedAt                  DateTime?     @map("reserved_at") @db.Timestamptz(6)
+  policyPeriodStart           DateTime?     @map("policy_period_start") @db.Timestamptz(6)
+  policyPeriodEnd             DateTime?     @map("policy_period_end") @db.Timestamptz(6)
+  dailyPeriodStart            DateTime?     @map("daily_period_start") @db.Timestamptz(6)
+  dailyPeriodEnd              DateTime?     @map("daily_period_end") @db.Timestamptz(6)
+  budgetPeriodStart           DateTime?     @map("budget_period_start") @db.Timestamptz(6)
+  budgetPeriodEnd             DateTime?     @map("budget_period_end") @db.Timestamptz(6)
+  settledAt                   DateTime?     @map("settled_at") @db.Timestamptz(6)
+  createdAt                   DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                   DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  company                            Company                   @relation("Expense_company", fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  treasury                           Treasury                  @relation("Expense_treasury", fields: [companyId, treasuryId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  employee                           Employee                  @relation("Expense_employee", fields: [companyId, employeeId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  spendingAccountAssignment          SpendingAccountAssignment @relation("Expense_spendingAccountAssignment", fields: [companyId, spendingAccountAssignmentId, employeeId, spendingAccountId, treasuryId], references: [companyId, id, employeeId, spendingAccountId, treasuryId], onDelete: Restrict, onUpdate: Restrict)
+  categoryBudget                     CategoryBudget            @relation("Expense_categoryBudget", fields: [companyId, categoryBudgetId, treasuryId, categoryId], references: [companyId, id, treasuryId, categoryId], onDelete: Restrict, onUpdate: Restrict)
+  policy                             SpendingPolicy?           @relation("Expense_policy", fields: [companyId, policyId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  expenseEvaluation_expense_rows     ExpenseEvaluation[]       @relation("ExpenseEvaluation_expense")
+  expenseReservation_expense_rows    ExpenseReservation[]      @relation("ExpenseReservation_expense")
+  blockchainTransaction_expense_rows BlockchainTransaction[]   @relation("BlockchainTransaction_expense")
+  paymentJob_expense_rows            PaymentJob[]              @relation("PaymentJob_expense")
+
+  @@unique([companyId, id])
+  @@unique([companyId, idempotencyKey])
+  @@unique([companyId, id, employeeId, treasuryId, categoryBudgetId])
+  @@index([companyId, createdAt, id])
+  @@index([companyId, employeeId, policyPeriodStart])
+  @@index([companyId, treasuryId, status])
+  @@index([companyId, categoryBudgetId, budgetPeriodStart])
+  @@map("expenses")
+  @@schema("trevio")
+}
+
+model ExpenseEvaluation {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId      String   @map("company_id") @db.Uuid
+  expenseId      String   @map("expense_id") @db.Uuid
+  version        Int
+  policyId       String?  @map("policy_id") @db.Uuid
+  policyVersion  Int?     @map("policy_version")
+  policySnapshot Json     @map("policy_snapshot")
+  evaluation     Json
+  approved       Boolean
+  evaluatedAt    DateTime @map("evaluated_at") @db.Timestamptz(6)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  company Company         @relation("ExpenseEvaluation_company", fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  expense Expense         @relation("ExpenseEvaluation_expense", fields: [companyId, expenseId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  policy  SpendingPolicy? @relation("ExpenseEvaluation_policy", fields: [companyId, policyId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([companyId, id])
+  @@unique([companyId, expenseId, version])
+  @@unique([companyId, id, expenseId])
+  @@map("expense_evaluations")
+  @@schema("trevio")
+}
+
+model ExpenseReservation {
+  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId         String            @map("company_id") @db.Uuid
+  expenseId         String            @map("expense_id") @db.Uuid
+  employeeId        String            @map("employee_id") @db.Uuid
+  treasuryId        String            @map("treasury_id") @db.Uuid
+  categoryBudgetId  String            @map("category_budget_id") @db.Uuid
+  amountAtomic      BigInt            @map("amount_atomic")
+  status            ReservationStatus @default(ACTIVE)
+  policyPeriodStart DateTime          @map("policy_period_start") @db.Timestamptz(6)
+  policyPeriodEnd   DateTime?         @map("policy_period_end") @db.Timestamptz(6)
+  dailyPeriodStart  DateTime          @map("daily_period_start") @db.Timestamptz(6)
+  dailyPeriodEnd    DateTime          @map("daily_period_end") @db.Timestamptz(6)
+  budgetPeriodStart DateTime          @map("budget_period_start") @db.Timestamptz(6)
+  budgetPeriodEnd   DateTime          @map("budget_period_end") @db.Timestamptz(6)
+  resolvedAt        DateTime?         @map("resolved_at") @db.Timestamptz(6)
+  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  company  Company  @relation("ExpenseReservation_company", fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  treasury Treasury @relation("ExpenseReservation_treasury", fields: [companyId, treasuryId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  expense  Expense  @relation("ExpenseReservation_expense", fields: [companyId, expenseId, employeeId, treasuryId, categoryBudgetId], references: [companyId, id, employeeId, treasuryId, categoryBudgetId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([companyId, id])
+  @@unique([companyId, expenseId])
+  @@index([companyId, treasuryId, status])
+  @@index([companyId, employeeId, policyPeriodStart])
+  @@index([companyId, categoryBudgetId, budgetPeriodStart])
+  @@map("expense_reservations")
+  @@schema("trevio")
+}
+
+model BlockchainTransaction {
+  id                             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId                      String           @map("company_id") @db.Uuid
+  treasuryId                     String           @map("treasury_id") @db.Uuid
+  expenseId                      String?          @map("expense_id") @db.Uuid
+  topUpOrderId                   String?          @map("top_up_order_id") @db.Uuid
+  kind                           BlockchainKind
+  network                        String           @default("devnet")
+  tokenMint                      String           @map("token_mint")
+  signature                      String
+  signedTransaction              String?          @map("signed_transaction")
+  recentBlockhash                String?          @map("recent_blockhash")
+  lastValidBlockHeight           BigInt?          @map("last_valid_block_height")
+  sourceWalletAddress            String           @map("source_wallet_address")
+  destinationWalletAddress       String           @map("destination_wallet_address")
+  sourceTokenAccountAddress      String?          @map("source_token_account_address")
+  destinationTokenAccountAddress String?          @map("destination_token_account_address")
+  amountAtomic                   BigInt           @map("amount_atomic")
+  status                         BlockchainStatus @default(PREPARED)
+  slot                           BigInt?
+  instructionIndex               Int?             @map("instruction_index")
+  submittedAt                    DateTime?        @map("submitted_at") @db.Timestamptz(6)
+  finalizedAt                    DateTime?        @map("finalized_at") @db.Timestamptz(6)
+  failureCode                    String?          @map("failure_code")
+  createdAt                      DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                      DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  company    Company     @relation("BlockchainTransaction_company", fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  treasury   Treasury    @relation("BlockchainTransaction_treasury", fields: [companyId, treasuryId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  expense    Expense?    @relation("BlockchainTransaction_expense", fields: [companyId, expenseId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  topUpOrder TopUpOrder? @relation("BlockchainTransaction_topUpOrder", fields: [companyId, topUpOrderId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([companyId, id])
+  // Payment uniqueness on (network, signature) is a partial SQL index.
+  // A deposit must have instructionIndex (SQL CHECK); each instruction stays individual.
+  @@unique([network, signature, instructionIndex, treasuryId], map: "blockchain_deposit_identity_key")
+  @@index([network, signature])
+  @@index([companyId, treasuryId, createdAt, id])
+  @@index([companyId, expenseId, status])
+  @@index([companyId, topUpOrderId, status])
+  @@map("blockchain_transactions")
+  @@schema("trevio")
+}
+
+model TopUpQuote {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId        String   @map("company_id") @db.Uuid
+  treasuryId       String   @map("treasury_id") @db.Uuid
+  fiatAmountCents  BigInt   @map("fiat_amount_cents")
+  networkFeeCents  BigInt   @map("network_fee_cents")
+  serviceFeeCents  BigInt   @map("service_fee_cents")
+  exchangeRate     Decimal  @map("exchange_rate") @db.Decimal(20, 8)
+  usdcAmountAtomic BigInt   @map("usdc_amount_atomic")
+  expiresAt        DateTime @map("expires_at") @db.Timestamptz(6)
+  mode             String   @default("SANDBOX")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  company               Company      @relation("TopUpQuote_company", fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  treasury              Treasury     @relation("TopUpQuote_treasury", fields: [companyId, treasuryId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  topUpOrder_quote_rows TopUpOrder[] @relation("TopUpOrder_quote")
+
+  @@unique([companyId, id])
+  @@unique([companyId, id, treasuryId])
+  @@map("topup_quotes")
+  @@schema("trevio")
+}
+
+model TopUpOrder {
+  id                String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId         String      @map("company_id") @db.Uuid
+  treasuryId        String      @map("treasury_id") @db.Uuid
+  quoteId           String      @unique @map("quote_id") @db.Uuid
+  providerReference String      @unique @map("provider_reference")
+  status            TopUpStatus @default(AWAITING_PAYMENT)
+  pixPayload        String      @map("pix_payload")
+  paymentExpiresAt  DateTime    @map("payment_expires_at") @db.Timestamptz(6)
+  paidAt            DateTime?   @map("paid_at") @db.Timestamptz(6)
+  settledAt         DateTime?   @map("settled_at") @db.Timestamptz(6)
+  idempotencyKey    String      @map("idempotency_key") @db.VarChar(200)
+  requestHash       String      @map("request_hash") @db.Char(64)
+  createdAt         DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  company                               Company                 @relation("TopUpOrder_company", fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  treasury                              Treasury                @relation("TopUpOrder_treasury", fields: [companyId, treasuryId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  quote                                 TopUpQuote              @relation("TopUpOrder_quote", fields: [companyId, quoteId, treasuryId], references: [companyId, id, treasuryId], onDelete: Restrict, onUpdate: Restrict)
+  blockchainTransaction_topUpOrder_rows BlockchainTransaction[] @relation("BlockchainTransaction_topUpOrder")
+  paymentJob_topUpOrder_rows            PaymentJob[]            @relation("PaymentJob_topUpOrder")
+  sandboxEvent_topUpOrder_rows          SandboxEvent[]          @relation("SandboxEvent_topUpOrder")
+
+  @@unique([companyId, id])
+  @@unique([companyId, idempotencyKey])
+  @@index([companyId, treasuryId, createdAt, id])
+  @@map("topup_orders")
+  @@schema("trevio")
+}
+
+model PaymentJob {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId    String    @map("company_id") @db.Uuid
+  expenseId    String?   @map("expense_id") @db.Uuid
+  topUpOrderId String?   @map("top_up_order_id") @db.Uuid
+  status       JobStatus @default(READY)
+  attempts     Int       @default(0)
+  nextRunAt    DateTime  @default(now()) @map("next_run_at") @db.Timestamptz(6)
+  leaseToken   String?   @map("lease_token") @db.Uuid
+  leaseUntil   DateTime? @map("lease_until") @db.Timestamptz(6)
+  lastError    String?   @map("last_error")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  company    Company     @relation("PaymentJob_company", fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  expense    Expense?    @relation("PaymentJob_expense", fields: [companyId, expenseId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+  topUpOrder TopUpOrder? @relation("PaymentJob_topUpOrder", fields: [companyId, topUpOrderId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([companyId, id])
+  @@unique([companyId, expenseId])
+  @@unique([companyId, topUpOrderId])
+  @@index([status, nextRunAt, leaseUntil])
+  @@map("payment_jobs")
+  @@schema("trevio")
+}
+
+model SandboxEvent {
+  id           String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId    String      @map("company_id") @db.Uuid
+  topUpOrderId String      @map("top_up_order_id") @db.Uuid
+  eventId      String      @unique @map("event_id")
+  requestHash  String      @map("request_hash") @db.Char(64)
+  payload      Json
+  status       EventStatus
+  receivedAt   DateTime    @default(now()) @map("received_at") @db.Timestamptz(6)
+  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  company    Company    @relation("SandboxEvent_company", fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  topUpOrder TopUpOrder @relation("SandboxEvent_topUpOrder", fields: [companyId, topUpOrderId], references: [companyId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([companyId, id])
+  @@index([companyId, topUpOrderId])
+  @@map("sandbox_events")
+  @@schema("trevio")
+}
+
+model IdempotencyRecord {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId      String   @map("company_id") @db.Uuid
+  operation      String
+  key            String   @db.VarChar(200)
+  requestHash    String   @map("request_hash") @db.Char(64)
+  actorUserId    String   @map("actor_user_id") @db.Uuid
+  employeeId     String?  @map("employee_id") @db.Uuid
+  resourceId     String?  @map("resource_id") @db.Uuid
+  responseStatus Int      @map("response_status")
+  response       Json
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  company Company @relation("IdempotencyRecord_company", fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([companyId, id])
+  @@unique([companyId, operation, key])
+  @@map("idempotency_records")
+  @@schema("trevio")
+}
+
+model OutboxMessage {
+  id               String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId        String     @map("company_id") @db.Uuid
+  kind             OutboxKind
+  deduplicationKey String     @map("deduplication_key")
+  payload          Json
+  status           JobStatus  @default(READY)
+  attempts         Int        @default(0)
+  nextRunAt        DateTime   @default(now()) @map("next_run_at") @db.Timestamptz(6)
+  leaseToken       String?    @map("lease_token") @db.Uuid
+  leaseUntil       DateTime?  @map("lease_until") @db.Timestamptz(6)
+  lastError        String?    @map("last_error")
+  createdAt        DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  company Company @relation("OutboxMessage_company", fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([companyId, id])
+  @@unique([companyId, kind, deduplicationKey])
+  @@index([status, nextRunAt, leaseUntil])
+  @@map("outbox_messages")
+  @@schema("trevio")
+}
+
+model AuditEvent {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId   String   @map("company_id") @db.Uuid
+  actorUserId String?  @map("actor_user_id") @db.Uuid
+  action      String
+  entityType  String   @map("entity_type")
+  entityId    String   @map("entity_id") @db.Uuid
+  before      Json?
+  after       Json?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  company Company @relation("AuditEvent_company", fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([companyId, id])
+  @@index([companyId, createdAt, id])
+  @@map("audit_events")
+  @@schema("trevio")
+}

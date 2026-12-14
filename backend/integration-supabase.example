@@ -1,0 +1,9 @@
+# Copie para .secrets/integration-supabase.env; não use o projeto de desenvolvimento.
+INTEGRATION_SUPABASE_TEST_ONLY=true
+INTEGRATION_SUPABASE_PROJECT_REF=
+INTEGRATION_SUPABASE_URL=https://PROJECT_REF.supabase.co
+INTEGRATION_SUPABASE_PUBLISHABLE_KEY=
+INTEGRATION_SUPABASE_ACCESS_TOKEN=
+# URL somente para leitura da prova de grants, do mesmo projeto de teste.
+INTEGRATION_SUPABASE_DATABASE_URL=
+INTEGRATION_SUPABASE_DB_SSL_CA_FILE=

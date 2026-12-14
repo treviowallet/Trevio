@@ -1,0 +1,11 @@
+.git
+.agents
+.claude
+.codex
+.env
+.env.*
+.secrets
+node_modules
+dist
+coverage
+src/generated/prisma

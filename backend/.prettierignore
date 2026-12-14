@@ -1,0 +1,13 @@
+node_modules/
+dist/
+coverage/
+src/generated/
+.agents/
+.claude/
+.codex/
+openspec/
+package-lock.json
+skills-lock.json
+.env
+.env.*
+.secrets/
