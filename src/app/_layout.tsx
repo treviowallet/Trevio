@@ -14,6 +14,7 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 
 import { colors, ToastHost } from '@/design-system';
 import { queryClient } from '@/lib/query/client';
+import { restoreSupabaseSession } from '@/lib/supabase/client';
 import { useSession } from '@/stores/session';
 
 void SplashScreen.preventAutoHideAsync();
@@ -49,6 +50,27 @@ export default function RootLayout() {
  */
 function RootNavigator() {
   const isAuthenticated = useSession((s) => s.status === 'authenticated');
+  const hydrated = useSession((s) => s.hydrated);
+  const signIn = useSession((s) => s.signIn);
+  const signOut = useSession((s) => s.signOut);
+  const setHydrated = useSession((s) => s.setHydrated);
+
+  useEffect(
+    () =>
+      restoreSupabaseSession((session) => {
+        if (session) {
+          const email = session.user.email ?? '';
+          const name = String(session.user.user_metadata?.full_name ?? email.split('@')[0] ?? '');
+          signIn({ id: session.user.id, email, name, username: email }, session.access_token);
+        } else {
+          signOut();
+        }
+        setHydrated();
+      }),
+    [setHydrated, signIn, signOut],
+  );
+
+  if (!hydrated) return null;
 
   return (
     <Stack

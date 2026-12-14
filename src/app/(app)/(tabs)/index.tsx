@@ -31,6 +31,7 @@ import { type SetupStepId, useSetup, useSetupProgress } from '@/features/setup/p
 import { ScanCard, type ScanOrigin } from '@/features/pay/components/ScanCard';
 import { useTransactionDetails } from '@/features/transactions/details';
 import { useWalletSummary, walletKeys } from '@/features/wallet/queries';
+import { signOutSupabase } from '@/lib/supabase/client';
 import { useCreditCelebration } from '@/features/home/hooks/useCreditCelebration';
 import { accountForToken, creditAccount } from '@/features/wallet/credits';
 import { mockIncomingTransfer } from '@/features/wallet/mockCredits';
@@ -45,7 +46,7 @@ export default function HomeScreen() {
   const queryClient = useQueryClient();
 
   const firstName = useFirstName();
-  const signOut = useSession((s) => s.signOut);
+  const clearSession = useSession((s) => s.signOut);
   const hideBalance = usePreferences((s) => s.hideBalance);
   const toggleHideBalance = usePreferences((s) => s.toggleHideBalance);
   const accountCurrency = usePreferences((s) => s.accountCurrency);
@@ -126,6 +127,15 @@ export default function HomeScreen() {
       Alert.alert('Em breve', 'O atendimento pelo app estará disponível em breve.'),
     );
 
+  const signOut = async () => {
+    try {
+      await signOutSupabase();
+    } catch {
+      // Local route state must still clear if the local Auth service is offline.
+    }
+    clearSession();
+  };
+
   const openProfile = () =>
     Alert.alert(firstName || 'Perfil', undefined, [
       { text: 'Sair da conta', style: 'destructive', onPress: signOut },
@@ -166,6 +176,16 @@ export default function HomeScreen() {
               currency={accountCurrency}
               onPressCurrency={switchAccount}
             />
+
+            <PressableScale style={styles.companyEntry} onPress={() => router.push('/company')}>
+              <View style={styles.companyEntryText}>
+                <Text variant="label">Gastos da empresa</Text>
+                <Text variant="caption" color="textTertiary">
+                  Policies, tesouraria e despesas via API local
+                </Text>
+              </View>
+              <Text variant="label" color="primary">Abrir</Text>
+            </PressableScale>
 
             <View style={styles.balanceSection}>
               <BalanceSummary
@@ -282,6 +302,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: screenGutter,
     paddingBottom: spacing.md,
   },
+  companyEntry: {
+    padding: spacing.md,
+    borderRadius: scale(18),
+    backgroundColor: colors.surface,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  companyEntryText: { gap: spacing.xxs },
   balanceSection: {
     gap: spacing.xl,
   },

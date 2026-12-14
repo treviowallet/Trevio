@@ -3,6 +3,8 @@ import { create } from 'zustand';
 export type SessionStatus = 'unauthenticated' | 'authenticated';
 
 export type SessionUser = {
+  id?: string;
+  email?: string;
   name: string;
   username: string;
 };
@@ -10,19 +12,34 @@ export type SessionUser = {
 type SessionState = {
   status: SessionStatus;
   user: SessionUser | null;
-  signIn: (user: SessionUser) => void;
+  accessToken: string | null;
+  hydrated: boolean;
+  signIn: (user: SessionUser, accessToken?: string | null) => void;
+  setAccessToken: (accessToken: string | null) => void;
+  setHydrated: () => void;
   signOut: () => void;
 };
 
 /**
- * Client-side session state. Drives the route guards in `src/app/_layout.tsx`.
- * Tokens will live in expo-secure-store once the real API exists — never here.
+ * In-memory auth snapshot for route guards and API calls. Supabase persists the
+ * actual token using SecureStore; this store is intentionally not persisted.
  */
 export const useSession = create<SessionState>()((set) => ({
   status: 'unauthenticated',
   user: null,
-  signIn: (user) => set({ status: 'authenticated', user }),
-  signOut: () => set({ status: 'unauthenticated', user: null }),
+  accessToken: null,
+  hydrated: false,
+  // Reuse the previous user object when the identity is unchanged so token refresh
+  // events do not look like a new account to the demo stores subscribed below.
+  signIn: (user, accessToken = null) =>
+    set((state) => ({
+      status: 'authenticated',
+      user: state.user?.id && user.id && state.user.id === user.id ? state.user : user,
+      accessToken,
+    })),
+  setAccessToken: (accessToken) => set({ accessToken }),
+  setHydrated: () => set({ hydrated: true }),
+  signOut: () => set({ status: 'unauthenticated', user: null, accessToken: null }),
 }));
 
 export function useFirstName(): string {

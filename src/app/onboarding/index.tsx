@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, colors, scale, screenGutter, spacing } from '@/design-system';
@@ -30,10 +30,9 @@ export default function WelcomeScreen() {
         <View style={styles.actions}>
           <Button title="Comece agora" onPress={() => router.push('/onboarding/sign-up')} />
           <Button
-            title="Eu já tenho uma conta"
+            title="Entrar na conta local"
             variant="secondary"
-            // TODO: login flow is not designed yet.
-            onPress={() => Alert.alert('Em breve', 'O fluxo de login ainda não foi desenhado.')}
+            onPress={() => router.push('/onboarding/local-auth')}
           />
         </View>
       </View>
