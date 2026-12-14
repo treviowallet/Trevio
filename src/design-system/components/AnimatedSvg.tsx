@@ -20,9 +20,23 @@ async function loadSvg(source: number): Promise<string> {
   if (hit) return hit;
   const asset = Asset.fromModule(source);
   await asset.downloadAsync();
-  const svg = await (await fetch(asset.localUri ?? asset.uri)).text();
-  cache.set(source, svg);
-  return svg;
+  // Expo Go can resolve a cache path for an .svg asset that was never written
+  // (fetch then returns the text "File not found"), so validate the body and
+  // fall back to the served asset URL before giving up on the animation.
+  const candidates = [asset.localUri, asset.uri].filter((uri): uri is string => Boolean(uri));
+  for (const uri of candidates) {
+    try {
+      const response = await fetch(uri);
+      if (!response.ok) continue;
+      const svg = await response.text();
+      if (!svg.trimStart().startsWith('<')) continue;
+      cache.set(source, svg);
+      return svg;
+    } catch {
+      // Try the next source.
+    }
+  }
+  throw new Error('SVG asset unavailable');
 }
 
 function buildHtml(svg: string) {
@@ -78,9 +92,11 @@ export function AnimatedSvg({ source, style }: AnimatedSvgProps) {
       {svg && (
         <Animated.View style={[StyleSheet.absoluteFill, liveStyle]}>
           <WebView
-            source={{ html: buildHtml(svg) }}
-            originWhitelist={['about:blank']}
-            onShouldStartLoadWithRequest={(req) => req.url === 'about:blank'}
+            source={{ html: buildHtml(svg), baseUrl: 'about:blank' }}
+            originWhitelist={['*']}
+            onShouldStartLoadWithRequest={(req) =>
+              req.url.startsWith('about:') || req.url.startsWith('data:') || req.url.startsWith('file:')
+            }
             javaScriptEnabled={false}
             scrollEnabled={false}
             bounces={false}
@@ -90,6 +106,7 @@ export function AnimatedSvg({ source, style }: AnimatedSvgProps) {
             setSupportMultipleWindows={false}
             allowsLinkPreview={false}
             style={styles.web}
+            onError={() => ready.set(0)}
             onLoadEnd={() =>
               ready.set(withTiming(1, { duration: duration.base, easing: easing.out }))
             }
