@@ -1,0 +1,35 @@
+Vulte Proprietary License
+
+Copyright (c) 2026 Vulte (Denilson Lopes and Jonathan Borges). All rights reserved.
+
+This repository and everything in it (source code, designs, graphics, sounds,
+animations, text and documentation, together "the Software") is the
+proprietary property of Vulte. It is made publicly visible only so that it can
+be reviewed, for example by hackathon judges and organizers.
+
+You MAY:
+  - view and read the Software on GitHub;
+  - clone it and run it locally for the sole purpose of evaluating it.
+
+You MAY NOT, without prior written permission from Vulte:
+  - copy, reproduce or redistribute the Software, in whole or in part;
+  - modify it, or create derivative works based on it;
+  - use it, or any part of it, in another product, service or project,
+    commercial or non-commercial;
+  - publish, sublicense, sell or deploy it;
+  - use the Vulte name, logo, mascot or brand assets.
+
+No license or right is granted by implication, estoppel or otherwise, except
+as expressly stated above. Any use not expressly permitted is prohibited.
+
+Third-party components, data and trademarks (for example CoinGecko market data,
+open-source libraries, fonts, icons and company logos) remain subject to their
+own licenses and belong to their respective owners; see THIRD_PARTY_NOTICES.md.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED. IN NO EVENT SHALL VULTE OR ITS AUTHORS BE LIABLE FOR ANY CLAIM,
+DAMAGES OR OTHER LIABILITY ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR ITS USE.
+
+For licensing or partnership requests, contact the Vulte team through
+https://github.com/vultewallet/Vulte.

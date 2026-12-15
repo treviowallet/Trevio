@@ -215,6 +215,12 @@ Checks: `npm run typecheck` and `npm run lint`.
 - **Denilson Lopes**, Founder & CDO
 - **Jonathan Borges**, Co-Founder & CTO
 
+## License
+
+**Copyright © 2026 Vulte. All rights reserved.**
+
+This is proprietary software, not open source. The code is public only so judges and organizers can review it: you may read it and run it locally to evaluate the project, but you may not copy, modify, redistribute, deploy or reuse any part of it, or use the Vulte name and brand, without written permission from the team. See [LICENSE](LICENSE) for the full terms.
+
 ---
 
 Market data by [CoinGecko](https://www.coingecko.com). Company names and logos belong to their owners; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Nothing in the app is investment advice.
