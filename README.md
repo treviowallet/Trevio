@@ -150,6 +150,7 @@ Labels in quotes are what you'll see on screen; the [glossary](#glossary-app-lab
 | On screen (Portuguese) | In English | What it means |
 | --- | --- | --- |
 | Início | Home | Balances and recent activity |
+| Stocks | Stocks | The tab (globe icon) to discover and buy world stocks and crypto |
 | Depositar | Deposit | Add money to the account |
 | Dólar americano | US dollar | The digital dollar balance (USDT) |
 | Continuar | Continue | Go to the next step |
@@ -161,7 +162,7 @@ Labels in quotes are what you'll see on screen; the [glossary](#glossary-app-lab
 | Maiores altas / Maiores quedas / Volume | Top gainers / Top losers / Volume | Sort by 24h change or trading volume |
 | 1D · 1S · 1M · 3M · 1A · MAX | 1D · 1W · 1M · 3M · 1Y · Max | Chart period |
 | Últimas 24 horas | Last 24 hours | Price change for the selected period |
-| Sobre / Segurança | About / Safety | Tabs on the asset screen: description and links, safety check (the first tab shows the key stats) |
+| Visão geral / Sobre / Segurança | Overview / About / Safety | Tabs on the asset screen: key stats, description and links, safety check |
 | Ranking · Recorde histórico · Em circulação | Rank · All-time high · Circulating supply | Key stats, next to the market value |
 | Autoridade de emissão / de congelamento | Mint / Freeze authority | Whether someone can still create more tokens or freeze holders' tokens |
 | Concentração nos 10 maiores | Top-10 holder concentration | Share of the supply held by the 10 largest wallets |

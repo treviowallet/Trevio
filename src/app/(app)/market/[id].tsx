@@ -2,7 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 
 import { CoinDetailView } from '@/features/market/components/CoinDetailView';
 
-/** Coin detail, opened from the Mercado list, search or "Em alta". */
+/** Coin detail, opened from the Stocks list, search or "Em alta". */
 export default function CoinDetailScreen() {
   const { id, name, symbol, image } = useLocalSearchParams<{
     id: string;

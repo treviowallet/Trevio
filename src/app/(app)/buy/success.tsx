@@ -104,7 +104,7 @@ export default function BuySuccessScreen() {
           }
         />
         <Button
-          title="Voltar ao Mercado"
+          title="Voltar para Stocks"
           variant="secondary"
           onPress={() => router.dismissTo('/market')}
         />

@@ -57,7 +57,7 @@ const CHART_STALE: Record<ChartPeriod, number> = {
 
 /**
  * Polling only while the screen is in front and the app is in the
- * foreground — tabs stay mounted, so without this the Mercado tab would keep
+ * foreground — tabs stay mounted, so without this the Stocks tab would keep
  * spending API calls from the Home.
  */
 function useLiveInterval(ms: number): number | false {

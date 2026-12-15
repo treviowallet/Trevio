@@ -13,7 +13,7 @@ type Props = {
 };
 
 const TABS: { value: DetailTab; label: string }[] = [
-  { value: 'market', label: 'Mercado' },
+  { value: 'market', label: 'Visão geral' },
   { value: 'about', label: 'Sobre' },
   { value: 'safety', label: 'Segurança' },
 ];

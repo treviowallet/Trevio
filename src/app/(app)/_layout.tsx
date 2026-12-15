@@ -13,7 +13,7 @@ export default function AppLayout() {
   const showCharge = usePixCharges((s) => s.show);
   // MOCK: confirms pending Pix deposits after a few seconds (see the hook).
   useMockPixSettlement();
-  // Mercado price alerts fire from any screen while the app is open.
+  // Stocks price alerts fire from any screen while the app is open.
   usePriceAlertWatcher();
   const shownTransaction = useTransactionDetails((s) => s.shown);
   const showTransaction = useTransactionDetails((s) => s.show);

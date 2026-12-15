@@ -45,7 +45,7 @@ const TABS: Record<TabName, TabConfig> = {
     iconSize: scale(24),
   },
   market: {
-    label: 'Mercado',
+    label: 'Stocks',
     icon: require('@/assets/icons/home/globe.svg'),
     iconSize: scale(24),
   },

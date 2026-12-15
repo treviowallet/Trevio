@@ -63,7 +63,7 @@ type Props = {
 };
 
 /**
- * Figma "Mercado", titled "Explorar": search + rows, plus the coins trending on
+ * Stocks tab (Figma "Mercado"), titled "Explorar": search + rows, plus the coins trending on
  * CoinGecko, the crypto top 100 and the main world stocks (tokenized), re-sortable.
  * Live CoinGecko data refreshes every minute while the tab is open; pull down
  * to refresh now (same orb, sound and haptics as the Home).
