@@ -178,7 +178,8 @@ Checks: `npm run typecheck` and `npm run lint`.
 
 ## Team
 
-`ADD NAMES AND ROLES`
+- **Denilson Lopes** – Founder & CDO
+- **Jonathan Borges** – Co-Founder & CTO
 
 ---
 
