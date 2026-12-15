@@ -8,7 +8,7 @@
 | --- | --- |
 | **Demo video (≤ 3 min)** | `ADD LINK` (YouTube / Loom / X) |
 | **Live app** | `ADD LINK`. Or run it locally in 2 minutes: see [Run it](#run-it) |
-| **Repository** | https://github.com/vultewallet/Trevio |
+| **Repository** | https://github.com/vultewallet/Vulte |
 | **Built during the hackathon** | Mercado (from Dec 7, 2026). See [What we built during the hackathon](#what-we-built-during-the-hackathon) |
 
 <p align="center">
@@ -108,15 +108,15 @@ Vulte's base app (onboarding, Home, accounts, Pix deposit and send flows) existe
 - Favorites and price alerts, persisted on the device
 - CoinGecko attribution with the official logo
 
-The full history is public in the [commit log](https://github.com/vultewallet/Trevio/commits/main): every hackathon commit is dated Dec 7–10, 2026.
+The full history is public in the [commit log](https://github.com/vultewallet/Vulte/commits/main): every hackathon commit is dated Dec 7–10, 2026.
 
 ## Run it
 
 **You need:** Node.js 20+ and npm. Optional: the [Expo Go](https://expo.dev/go) app on your phone.
 
 ```bash
-git clone https://github.com/vultewallet/Trevio.git
-cd Trevio
+git clone https://github.com/vultewallet/Vulte.git
+cd Vulte
 npm install
 cp .env.example .env.local   # then add your CoinGecko API key (see below)
 npx expo start
