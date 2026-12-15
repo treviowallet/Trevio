@@ -7,7 +7,7 @@
 | | |
 | --- | --- |
 | **Demo video (≤ 3 min)** | https://youtube.com/shorts/tkVG-vwm7GE |
-| **Live app** | `ADD LINK`. Or run it locally in 2 minutes: see [Run it](#run-it) |
+| **Try it** | Run it locally in 2 minutes in your browser or with Expo Go: see [Run it](#run-it). A public build is coming soon. |
 | **Repository** | https://github.com/vultewallet/Vulte |
 | **Built during the hackathon** | Stocks (from Dec 7, 2026). See [What we built during the hackathon](#what-we-built-during-the-hackathon) |
 
