@@ -99,7 +99,7 @@ export function RecoveryPhraseGrid({ words, revealed, onReveal }: Props) {
             <Text variant="footnote" color="textTertiary" style={styles.center}>
               Guarde em um lugar seguro, de preferência no papel. Nunca compartilhe sua frase, quem
               tiver acesso a essas palavras poderá acessar sua carteira e transferir seus ativos. O
-              Trevio nunca vai pedir sua frase.
+              Vulte nunca vai pedir sua frase.
             </Text>
           </View>
         </Pressable>

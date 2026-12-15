@@ -1,15 +1,15 @@
 {
   "expo": {
-    "name": "Trevio",
-    "slug": "trevio",
+    "name": "Vulte",
+    "slug": "vulte",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "trevio",
+    "scheme": "vulte",
     "userInterfaceStyle": "light",
     "ios": {
       "icon": "./assets/expo.icon",
-      "bundleIdentifier": "com.trevio.app",
+      "bundleIdentifier": "com.vulte.app",
       "supportsTablet": false
     },
     "android": {
@@ -20,7 +20,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.trevio.app"
+      "package": "com.vulte.app"
     },
     "web": {
       "output": "single",
@@ -40,13 +40,13 @@
       [
         "expo-local-authentication",
         {
-          "faceIDPermission": "Use o Face ID para confirmar suas transações e proteger sua conta Trevio."
+          "faceIDPermission": "Use o Face ID para confirmar suas transações e proteger sua conta Vulte."
         }
       ],
       [
         "expo-camera",
         {
-          "cameraPermission": "A Trevio usa a câmera para escanear QR Codes de pagamento.",
+          "cameraPermission": "A Vulte usa a câmera para escanear QR Codes de pagamento.",
           "microphonePermission": false,
           "recordAudioAndroid": false,
           "barcodeScannerEnabled": true
@@ -55,7 +55,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "A Trevio acessa suas fotos para ler QR Codes de pagamento salvos.",
+          "photosPermission": "A Vulte acessa suas fotos para ler QR Codes de pagamento salvos.",
           "cameraPermission": false,
           "microphonePermission": false
         }

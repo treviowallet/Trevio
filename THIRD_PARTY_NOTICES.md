@@ -1,6 +1,6 @@
 # Third-party notices
 
-Trevio was started from the Expo `create-expo-app` template. Any code from that template remains under its original license, reproduced below. This notice does not license the rest of Trevio.
+Vulte was started from the Expo `create-expo-app` template. Any code from that template remains under its original license, reproduced below. This notice does not license the rest of Vulte.
 
 ```text
 The MIT License (MIT)
@@ -28,4 +28,4 @@ SOFTWARE.
 
 ## Company logos
 
-The company logos in `assets/images/stocks/` are trademarks of their respective owners. They are shown only to identify each company's stock in the Mercado list, and no affiliation with or endorsement by those companies is implied. They are not covered by Trevio's license.
+The company logos in `assets/images/stocks/` are trademarks of their respective owners. They are shown only to identify each company's stock in the Mercado list, and no affiliation with or endorsement by those companies is implied. They are not covered by Vulte's license.

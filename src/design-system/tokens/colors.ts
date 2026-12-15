@@ -1,5 +1,5 @@
 /**
- * Color tokens extracted from the Trevio Figma file ("Trevio | Design Base").
+ * Color tokens extracted from the Vulte Figma file ("Vulte | Design Base").
  *
  * `palette` holds the raw values; `colors` maps them to semantic roles.
  * Components must only consume `colors` — never `palette` or raw hex values.

@@ -49,10 +49,10 @@ export function SetupSheet({ visible, onClose, onStart, onHelp }: Props) {
           </Text>
           <Text variant="footnote" color="textTertiary" style={styles.center}>
             {remaining === total
-              ? `Complete ${total} etapas simples para aproveitar tudo o que a Trevio oferece`
+              ? `Complete ${total} etapas simples para aproveitar tudo o que a Vulte oferece`
               : remaining === 1
-                ? 'Falta só 1 etapa para você aproveitar tudo o que a Trevio oferece'
-                : `Faltam só ${remaining} etapas para você aproveitar tudo o que a Trevio oferece`}
+                ? 'Falta só 1 etapa para você aproveitar tudo o que a Vulte oferece'
+                : `Faltam só ${remaining} etapas para você aproveitar tudo o que a Vulte oferece`}
           </Text>
         </View>
       </View>

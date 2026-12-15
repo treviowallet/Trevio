@@ -90,7 +90,7 @@ export function SetupBanner({ completed, total, onPress, onDismiss, style }: Pro
               Finalize sua configuração
             </Text>
             <Text variant="caption" color="textRowSecondary" style={styles.subtitle}>
-              {`Complete ${total} etapas para começar a usar a Trevio`}
+              {`Complete ${total} etapas para começar a usar a Vulte`}
             </Text>
           </View>
 

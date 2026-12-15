@@ -195,7 +195,7 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
 
       <GlassSurface style={styles.orbBar}>
         <PressableScale
-          accessibilityLabel="Uno, assistente da Trevio"
+          accessibilityLabel="Uno, assistente da Vulte"
           pressedScale={0.9}
           onPress={() => Alert.alert('Em breve', 'O Uno ainda não está disponível.')}
         >

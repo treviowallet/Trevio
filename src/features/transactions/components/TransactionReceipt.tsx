@@ -10,7 +10,7 @@ import { formatBRL, formatToken } from '@/lib/money/format';
 
 /**
  * Shareable receipt (rendered off-screen and captured as an image). Ticket
- * layout — tab with the brand orb, scalloped bottom edge — in Trevio's light
+ * layout — tab with the brand orb, scalloped bottom edge — in Vulte's light
  * palette with brand-blue accents. Fixed size, not scaled: it's an image.
  */
 
@@ -32,7 +32,7 @@ type ReceiptModel = {
   id?: { label: string; value: string };
 };
 
-const TREVIO = 'Trevio';
+const VULTE = 'Vulte';
 
 function receiptDate(iso: string): string {
   const d = new Date(iso);
@@ -59,7 +59,7 @@ function rowsOf(...rows: ({ label: string; value?: string } | false | undefined)
 export function buildReceipt(tx: Transaction, userName: string): ReceiptModel {
   const incoming = tx.direction === 'in';
   const token = formatToken(tx.amount, tx.token);
-  const you: Party = { name: userName, rows: [{ label: 'Instituição', value: TREVIO }] };
+  const you: Party = { name: userName, rows: [{ label: 'Instituição', value: VULTE }] };
   const pixMethod = { label: 'Pix', icon: require('@/assets/icons/transactions/pix-brand.svg') };
 
   if (tx.kind === 'deposit') {
@@ -88,7 +88,7 @@ export function buildReceipt(tx: Transaction, userName: string): ReceiptModel {
   if (tx.crypto) {
     const network = NETWORKS[tx.crypto.network];
     const wallet: Party = { name: tx.title, rows: [{ label: 'Rede', value: network.label }] };
-    const own: Party = { name: userName, rows: [{ label: 'Carteira', value: TREVIO }] };
+    const own: Party = { name: userName, rows: [{ label: 'Carteira', value: VULTE }] };
     return {
       title: incoming ? 'Comprovante de recebimento' : 'Comprovante de envio',
       method: { label: network.label },
@@ -154,7 +154,7 @@ export function TransactionReceipt({ transaction: tx, userName, ref }: Props) {
         </View>
 
         <View style={styles.body}>
-          <Text style={styles.wordmark}>trevio</Text>
+          <Text style={styles.wordmark}>vulte</Text>
 
           <View style={styles.titleBlock}>
             <Text style={styles.title}>{model.title}</Text>
@@ -206,7 +206,7 @@ export function TransactionReceipt({ transaction: tx, userName, ref }: Props) {
 
           <Text style={styles.footer}>
             Guarde, envie e receba dólares digitais com a{' '}
-            <RNText style={styles.footerBrand}>Trevio</RNText>.
+            <RNText style={styles.footerBrand}>Vulte</RNText>.
           </Text>
 
           {model.id && (

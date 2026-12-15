@@ -1,7 +1,7 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 
 /**
- * Short interface sounds. All are original to Trevio (synthesized in-house,
+ * Short interface sounds. All are original to Vulte (synthesized in-house,
  * no third-party license), so they can ship anywhere.
  *
  * - refreshDone: "drift" — short, quiet tonal glide (C→G) with a faint breath, 0.28s.

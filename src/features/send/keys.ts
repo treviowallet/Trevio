@@ -30,7 +30,7 @@ export function isWalletKey(type: KeyType): boolean {
   return type === 'evm' || type === 'solana' || type === 'tron';
 }
 
-/** Network a wallet key implies (EVM defaults to Base — Trevio's EVM rail). */
+/** Network a wallet key implies (EVM defaults to Base — Vulte's EVM rail). */
 export function networkForKey(type: KeyType): CryptoNetwork | null {
   if (type === 'evm') return 'base';
   if (type === 'solana') return 'solana';

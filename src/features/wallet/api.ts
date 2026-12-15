@@ -34,7 +34,7 @@ export type CryptoDetails = {
 };
 
 export type CardDetails = {
-  /** Last 4 digits of the Trevio card used. */
+  /** Last 4 digits of the Vulte card used. */
   last4: string;
 };
 
@@ -58,7 +58,7 @@ export type Transaction = {
   crypto?: CryptoDetails;
   /** Present for card purchases. */
   card?: CardDetails;
-  /** Trevio fee in BRL for the USDT ↔ real conversion ("0.00" = free). */
+  /** Vulte fee in BRL for the USDT ↔ real conversion ("0.00" = free). */
   feeBRL?: string;
 };
 

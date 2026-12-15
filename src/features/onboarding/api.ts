@@ -5,7 +5,7 @@
  */
 
 /** Usernames the mock reports as already taken. */
-const TAKEN_USERNAMES = new Set(['trevio', 'admin', 'suporte', 'ajuda']);
+const TAKEN_USERNAMES = new Set(['vulte', 'admin', 'suporte', 'ajuda']);
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 

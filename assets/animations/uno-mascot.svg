@@ -1,6 +1,6 @@
 <svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mascote da Uno observando com curiosidade">
 <style>
-  /* Trevio: amplitude reduzida (~1/3) para o mascote na barra de abas. Loop de 12s: olhar curioso + piscadas; respiração em ciclo de 4s (3 por loop) */
+  /* Vulte: amplitude reduzida (~1/3) para o mascote na barra de abas. Loop de 12s: olhar curioso + piscadas; respiração em ciclo de 4s (3 por loop) */
   .ua-char, .ua-breathe, .ua-look, .ua-eye, .ua-spec, .ua-shadow {
     transform-box: fill-box;
     animation-iteration-count: infinite;

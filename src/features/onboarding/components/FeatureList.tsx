@@ -23,7 +23,7 @@ export function FeatureList() {
     <View
       style={styles.list}
       accessible
-      accessibilityLabel={`Com a Trevio você pode: ${FEATURES.join(', ')}`}
+      accessibilityLabel={`Com a Vulte você pode: ${FEATURES.join(', ')}`}
     >
       {FEATURES.map((feature, i) => {
         const highlighted = feature === HIGHLIGHTED_FEATURE;

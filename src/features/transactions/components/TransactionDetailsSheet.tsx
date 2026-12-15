@@ -87,7 +87,7 @@ function describe(tx: Transaction): string {
 }
 
 /**
- * What actually moved. Trevio holds stablecoins: deposits and on-chain
+ * What actually moved. Vulte holds stablecoins: deposits and on-chain
  * transfers move the token (real is only a reference); Pix and card payments
  * settle in reais.
  */
@@ -241,7 +241,7 @@ export function TransactionDetailsSheet({ transaction, onClose }: Props) {
   const { copy, isCopied } = useCopyFeedback();
 
   const shareText = async (t: Transaction) => {
-    const lines = [`Comprovante Trevio — ${describe(t)}`];
+    const lines = [`Comprovante Vulte — ${describe(t)}`];
     for (const section of buildSections(t, (v) => v)) {
       for (const row of section.rows) {
         if (row.status) lines.push(`Status: ${t.status === 'pending' ? 'Pendente' : 'Concluída'}`);

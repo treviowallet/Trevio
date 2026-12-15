@@ -64,7 +64,7 @@ export function PixQrSheet({ charge, onClose }: Props) {
         // Actionable: needs a decision, so it's an alert — not a toast.
         Alert.alert(
           'Permita o acesso às fotos',
-          'Para salvar o QR Code, autorize o Trevio a adicionar imagens à sua galeria.',
+          'Para salvar o QR Code, autorize a Vulte a adicionar imagens à sua galeria.',
           [
             { text: 'Agora não', style: 'cancel' },
             { text: 'Abrir Ajustes', onPress: () => void Linking.openSettings() },

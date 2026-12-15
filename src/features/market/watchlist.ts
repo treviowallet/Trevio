@@ -72,7 +72,7 @@ export const useWatchlist = create<WatchlistState>()(
       removeAlert: (id) => set({ alerts: get().alerts.filter((a) => a.id !== id) }),
     }),
     {
-      name: 'trevio.market.watchlist',
+      name: 'vulte.market.watchlist',
       version: 1,
       storage: createJSONStorage(() => AsyncStorage),
       partialize: ({ favorites, alerts }) => ({ favorites, alerts }),

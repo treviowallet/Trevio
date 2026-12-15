@@ -267,7 +267,7 @@ function PermissionState({
         Permita o acesso à câmera
       </Text>
       <Text variant="footnote" style={[styles.center, styles.captionSub]}>
-        Para escanear QR Codes de pagamento, a Trevio precisa usar a câmera.
+        Para escanear QR Codes de pagamento, a Vulte precisa usar a câmera.
       </Text>
       <Button
         title={canAsk ? 'Permitir câmera' : 'Abrir Ajustes'}

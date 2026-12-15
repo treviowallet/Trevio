@@ -1,7 +1,7 @@
 /**
  * Thin HTTP client for the CoinGecko API v3. The rest of the app never talks
  * to CoinGecko directly — only through the functions in `./market.ts`, which
- * return Trevio's own types. Swapping the source (e.g. a Trevio backend proxy
+ * return Vulte's own types. Swapping the source (e.g. a Vulte backend proxy
  * that holds the key server-side) only touches this file.
  *
  * Configuration (see .env.example):

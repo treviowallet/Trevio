@@ -95,7 +95,7 @@ export default function SuccessScreen() {
             {firstName ? `Tudo pronto, ${firstName}!` : 'Tudo pronto!'}
           </Text>
           <Text variant="body" color="textTertiary" style={styles.center}>
-            Sua conta Trevio foi criada. Agora você já pode guardar, enviar e receber dólares
+            Sua conta Vulte foi criada. Agora você já pode guardar, enviar e receber dólares
             digitais.
           </Text>
         </Animated.View>

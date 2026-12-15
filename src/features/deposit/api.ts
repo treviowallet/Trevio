@@ -24,7 +24,7 @@ export const QUOTE_TTL_SECONDS = 30;
  * Live market rates from AwesomeAPI (public, no key). We use the "ask" (sell)
  * price — what a buyer pays. USDT/EURC are priced at the fiat they track.
  *
- * ⚠️ Prototype only: in production the Trevio backend must issue and LOCK the
+ * ⚠️ Prototype only: in production the Vulte backend must issue and LOCK the
  * quote (with its spread/fees) so the client can't tamper with the price.
  */
 const QUOTE_SOURCE = 'https://economia.awesomeapi.com.br/json/last';
@@ -120,8 +120,8 @@ export async function createPixCharge(input: CreatePixChargeInput): Promise<PixC
     id,
     ...input,
     brCode: buildPixPayload({
-      key: 'pagamentos@trevio.example.com',
-      merchantName: 'Trevio',
+      key: 'pagamentos@vulte.example.com',
+      merchantName: 'Vulte',
       merchantCity: 'Sao Paulo',
       amount: centsToDecimal(input.payCents),
       txid: id,

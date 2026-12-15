@@ -16,9 +16,9 @@ type Props = {
 /**
  * Round badge for a transaction, shared by the list rows and the details sheet:
  * - pending → timer (amber)
- * - deposit (money added to Trevio) → Phosphor "Plus" (green)
+ * - deposit (money added to Vulte) → Phosphor "Plus" (green)
  * - stablecoin received from an external wallet → the token's icon (USDT uses
- *   the US flag, as everywhere in Trevio) with a small ↘ badge
+ *   the US flag, as everywhere in Vulte) with a small ↘ badge
  * - other incoming → ↘ arrow (green) · outgoing → ↗ arrow (red)
  */
 export function TransactionIcon({ transaction: tx, size, iconSize }: Props) {

@@ -1,7 +1,7 @@
 import { cgGet } from './client';
 
 /**
- * Market data in Trevio's own shapes. Raw CoinGecko responses are mapped here
+ * Market data in Vulte's own shapes. Raw CoinGecko responses are mapped here
  * and never leak into components. Prices are in US dollars, as in Figma
  * ("US$ 92.400"): this is market information, not money moving into reais.
  */
@@ -431,7 +431,7 @@ export async function getPriceChart(
   );
 }
 
-/** Price of one coin in each Trevio account currency (for buying with a balance). */
+/** Price of one coin in each Vulte account currency (for buying with a balance). */
 export type BuyPrices = { USD: number | null; EUR: number | null; BRL: number | null };
 
 /** `/simple/price` in dollars, euros and reais — tiny, safe to poll while buying. */

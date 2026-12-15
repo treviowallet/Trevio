@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import type { DepositAssetId } from '@/features/deposit/assets';
 import { usePurchaseDraft } from '@/features/deposit/store';
 
-/** CoinGecko ids of the coins Trevio sells via Pix today. */
+/** CoinGecko ids of the coins Vulte sells via Pix today. */
 const PIX_ASSETS: Record<string, DepositAssetId> = {
   tether: 'USDT',
   'euro-coin': 'EURC',

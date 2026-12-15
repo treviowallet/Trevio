@@ -7,7 +7,7 @@ import { TOKEN_OF_ACCOUNT } from '@/features/send/conversion';
 import type { Transaction } from '@/features/wallet/api';
 
 /**
- * Buying a market coin with a Trevio balance (USDT, EURC or reais):
+ * Buying a market coin with a Vulte balance (USDT, EURC or reais):
  * amount → review → processing → success. Prices come live from CoinGecko;
  * the purchase itself is MOCK until the swap backend exists.
  */

@@ -76,7 +76,7 @@ type Props = {
 };
 
 /**
- * Token detail (reference "PreStocks" layout in Trevio's design system):
+ * Token detail (reference "PreStocks" layout in Vulte's design system):
  * identity bar, live price with the change for the chosen period, a clean
  * chart with high/low pills (press and drag to read any moment), period pills,
  * and Mercado / Sobre / Segurança tabs — all fed by CoinGecko.

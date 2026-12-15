@@ -36,7 +36,7 @@ type Props = {
   genesisDate: string | null;
 };
 
-/** GeckoTerminal score → Trevio feedback colors (badge + tab dot). */
+/** GeckoTerminal score → Vulte feedback colors (badge + tab dot). */
 export function scoreTone(score: number | null): { text: ColorToken; surface: ColorToken } | null {
   if (score === null) return null;
   if (score >= 70) return { text: 'success', surface: 'successSurface' };

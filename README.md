@@ -1,6 +1,6 @@
-# Trevio
+# Vulte
 
-**A dollar account for Brazilians, now with a market to invest in it.** Trevio is a mobile wallet where people keep their money in stablecoins (digital dollars, euros and reais), top up with Pix, and pay and send like in a bank app. For this hackathon we built **Mercado**: one screen to find world stocks (tokenized on Solana) and crypto, understand them in plain Portuguese, and buy them with the stablecoin balance they already have.
+**A dollar account for Brazilians, now with a market to invest in it.** Vulte is a mobile wallet where people keep their money in stablecoins (digital dollars, euros and reais), top up with Pix, and pay and send like in a bank app. For this hackathon we built **Mercado**: one screen to find world stocks (tokenized on Solana) and crypto, understand them in plain Portuguese, and buy them with the stablecoin balance they already have.
 
 > Built for **Long Tail: Consumer Apps with CoinGecko Data** (Solana × CoinGecko × Superteam).
 
@@ -25,9 +25,9 @@
 
 Millions of Brazilians want two things their bank makes hard: **saving in dollars** to protect against the real, and **owning a piece of companies like Apple or NVIDIA**. Today that means opening a foreign brokerage account, sending a wire, paying IOF and spread, and learning a new app in English. Crypto apps could do it, but they talk in tickers, contracts and charts that a first-time user can't read.
 
-## What Trevio is
+## What Vulte is
 
-Trevio is a consumer wallet built for people who have never used crypto:
+Vulte is a consumer wallet built for people who have never used crypto:
 
 - **Accounts in dollars, euros and reais**, backed by stablecoins (USDT, EURC, BRL).
 - **Top up with Pix**, Brazil's instant payment system: pay a QR code, get digital dollars.
@@ -76,7 +76,7 @@ Code: [`src/features/market/api/market.ts`](src/features/market/api/market.ts) (
 
 ## How Solana is used
 
-- **The stocks are Solana tokens.** Every stock in Mercado is an xStock, an SPL token on Solana backed 1:1 by the share. Trevio reads its price, history and contract (mint address) through CoinGecko.
+- **The stocks are Solana tokens.** Every stock in Mercado is an xStock, an SPL token on Solana backed 1:1 by the share. Vulte reads its price, history and contract (mint address) through CoinGecko.
 - **On-chain safety data from Solana.** The Safety tab takes the token's Solana mint address from CoinGecko and queries CoinGecko's on-chain endpoint (`/onchain/networks/solana/tokens/{mint}/info`). It turns the result into a score and plain-language checks: is the **mint authority** revoked (no one can print more), is the **freeze authority** revoked (no one can freeze your tokens), how concentrated the **top 10 holders** are, the creator's share and the holder count.
 - **Solana as a money rail.** In Send, the app recognises Solana wallet addresses and treats the transfer as a Solana transaction (explorer link on Solscan).
 
@@ -96,7 +96,7 @@ We want judges to know exactly what they are looking at.
 
 ## What we built during the hackathon
 
-Trevio's base app (onboarding, Home, accounts, Pix deposit and send flows) existed before the hackathon. Everything below was built **from December 7, 2026**, and is new:
+Vulte's base app (onboarding, Home, accounts, Pix deposit and send flows) existed before the hackathon. Everything below was built **from December 7, 2026**, and is new:
 
 - **Mercado tab** replacing the old "Gastos" tab (`src/features/market/`, `src/app/(app)/market/`, `src/app/(app)/buy/`)
 - CoinGecko integration: API client, 8 endpoints, caching and polling, error and rate-limit states
@@ -146,7 +146,7 @@ Without a key the app falls back to CoinGecko's public API, which works but has 
 - **Expo SDK 58** (React Native 0.88, TypeScript) with **Expo Router**: one codebase for iOS, Android and web
 - **TanStack React Query** for fetching, caching and polling CoinGecko data; **Zustand** for app state; AsyncStorage for favorites and alerts
 - **react-native-svg** for the chart, **Reanimated 4** for motion, **expo-local-authentication** for Face ID / Touch ID
-- Trevio's own design system (`src/design-system/`), from our Figma file
+- Vulte's own design system (`src/design-system/`), from our Figma file
 
 ```
 src/
@@ -167,7 +167,7 @@ Checks: `npm run typecheck` and `npm run lint`.
 ## Security
 
 - No API keys in the repository. `.env.local` is git-ignored; [`.env.example`](.env.example) lists the variables with empty values.
-- `EXPO_PUBLIC_` variables are bundled into the client, which is fine for a local demo build. In production the CoinGecko calls go through Trevio's backend, which holds the key; only `src/features/market/api/client.ts` changes.
+- `EXPO_PUBLIC_` variables are bundled into the client, which is fine for a local demo build. In production the CoinGecko calls go through Vulte's backend, which holds the key; only `src/features/market/api/client.ts` changes.
 
 ## Roadmap
 
